@@ -1,0 +1,10 @@
+.gradle/
+build/
+local.properties
+.idea/
+*.iml
+windows/bin/
+windows/dist/
+windows/out/
+windows/resources/index.html
+windows/resources/alu.jpg

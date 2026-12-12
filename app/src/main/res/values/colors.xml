@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="bg">#FF111118</color>
+    <color name="body">#FF2B2B38</color>
+    <color name="edge_hi">#FF55556A</color>
+    <color name="edge_lo">#FF12121A</color>
+    <color name="btn">#FF3C3C4C</color>
+    <color name="btn_hi">#FF6A6A80</color>
+    <color name="btn_lo">#FF16161E</color>
+    <color name="lcd">#FF000000</color>
+    <color name="lcd_text">#FF00E65C</color>
+    <color name="lcd_dim">#FF0A5A2A</color>
+    <color name="accent">#FFE8B800</color>
+    <color name="text">#FFC9C9D6</color>
+    <color name="label">#FF9A9AB0</color>
+    <color name="sel">#FF0A2A4A</color>
+</resources>

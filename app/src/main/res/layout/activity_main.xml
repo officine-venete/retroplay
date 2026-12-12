@@ -1,0 +1,259 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@color/bg"
+    android:orientation="vertical"
+    android:padding="8dp">
+
+    <!-- ===== Lettore ===== -->
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:background="@drawable/panel"
+        android:orientation="vertical"
+        android:padding="8dp">
+
+        <TextView style="@style/PanelTitle" android:text="RETROPLAY" />
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="horizontal">
+
+            <LinearLayout
+                android:id="@+id/clock"
+                android:layout_width="130dp"
+                android:layout_height="wrap_content"
+                android:background="@drawable/lcd_bg"
+                android:orientation="vertical"
+                android:padding="6dp">
+
+                <TextView
+                    android:id="@+id/status"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:fontFamily="monospace"
+                    android:text="■ STOP"
+                    android:textColor="@color/lcd_dim"
+                    android:textSize="10sp" />
+
+                <TextView
+                    android:id="@+id/time"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:fontFamily="monospace"
+                    android:shadowColor="#8800FF6A"
+                    android:shadowRadius="8"
+                    android:text="00:00"
+                    android:textColor="@color/lcd_text"
+                    android:textSize="30sp"
+                    android:textStyle="bold" />
+
+                <com.retroplay.player.SpectrumView
+                    android:id="@+id/spectrum"
+                    android:layout_width="match_parent"
+                    android:layout_height="40dp"
+                    android:layout_marginTop="2dp" />
+            </LinearLayout>
+
+            <LinearLayout
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="6dp"
+                android:layout_weight="1"
+                android:orientation="vertical">
+
+                <TextView
+                    android:id="@+id/title"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:background="@drawable/lcd_bg"
+                    android:ellipsize="marquee"
+                    android:fontFamily="monospace"
+                    android:marqueeRepeatLimit="marquee_forever"
+                    android:paddingStart="6dp"
+                    android:paddingTop="4dp"
+                    android:paddingEnd="6dp"
+                    android:paddingBottom="4dp"
+                    android:singleLine="true"
+                    android:text="*** RetroPlay — aggiungi dei brani ***"
+                    android:textColor="@color/lcd_text"
+                    android:textSize="13sp" />
+
+                <TextView
+                    android:id="@+id/tech"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="4dp"
+                    android:fontFamily="monospace"
+                    android:text="--- kbps"
+                    android:textColor="@color/lcd_dim"
+                    android:textSize="10sp" />
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal">
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="VOL"
+                        android:textColor="@color/label"
+                        android:textSize="9sp" />
+
+                    <SeekBar
+                        android:id="@+id/volume"
+                        style="@style/RetroSeek"
+                        android:layout_width="0dp"
+                        android:layout_height="32dp"
+                        android:layout_weight="1"
+                        android:max="100"
+                        android:progress="100" />
+                </LinearLayout>
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="horizontal">
+
+                    <Button android:id="@+id/btnEq" style="@style/RetroBtn" android:layout_height="28dp" android:text="EQ" />
+                    <Button android:id="@+id/btnPl" style="@style/RetroBtn" android:layout_height="28dp" android:text="PL" />
+                    <View android:layout_width="0dp" android:layout_height="1dp" android:layout_weight="1" />
+                    <Button android:id="@+id/btnShuffle" style="@style/RetroBtn" android:layout_height="28dp" android:text="SHUF" />
+                    <Button android:id="@+id/btnRepeat" style="@style/RetroBtn" android:layout_height="28dp" android:layout_marginEnd="0dp" android:text="REP" />
+                </LinearLayout>
+            </LinearLayout>
+        </LinearLayout>
+
+        <SeekBar
+            android:id="@+id/seek"
+            style="@style/RetroSeek"
+            android:layout_width="match_parent"
+            android:layout_height="36dp"
+            android:max="1000" />
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="horizontal">
+
+            <ImageButton android:id="@+id/btnPrev" style="@style/RetroIconBtn" android:contentDescription="Precedente" android:src="@drawable/ic_prev" />
+            <ImageButton android:id="@+id/btnPlay" style="@style/RetroIconBtn" android:contentDescription="Play" android:src="@drawable/ic_play" />
+            <ImageButton android:id="@+id/btnPause" style="@style/RetroIconBtn" android:contentDescription="Pausa" android:src="@drawable/ic_pause" />
+            <ImageButton android:id="@+id/btnStop" style="@style/RetroIconBtn" android:contentDescription="Stop" android:src="@drawable/ic_stop" />
+            <ImageButton android:id="@+id/btnNext" style="@style/RetroIconBtn" android:contentDescription="Successivo" android:src="@drawable/ic_next" />
+            <View android:layout_width="0dp" android:layout_height="1dp" android:layout_weight="1" />
+            <ImageButton android:id="@+id/btnOpen" style="@style/RetroIconBtn" android:layout_marginEnd="0dp" android:contentDescription="Apri file" android:src="@drawable/ic_eject" />
+        </LinearLayout>
+    </LinearLayout>
+
+    <!-- ===== Equalizzatore ===== -->
+    <LinearLayout
+        android:id="@+id/eqPanel"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="6dp"
+        android:background="@drawable/panel"
+        android:orientation="vertical"
+        android:padding="8dp"
+        android:visibility="gone">
+
+        <TextView style="@style/PanelTitle" android:text="EQUALIZZATORE" />
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="horizontal">
+
+            <Button android:id="@+id/eqOn" style="@style/RetroBtn" android:layout_height="28dp" android:text="ON" />
+            <Button android:id="@+id/eqReset" style="@style/RetroBtn" android:layout_height="28dp" android:text="RESET" />
+            <View android:layout_width="0dp" android:layout_height="1dp" android:layout_weight="1" />
+            <Button android:id="@+id/eqBass" style="@style/RetroBtn" android:layout_height="28dp" android:text="BASSI" />
+            <Button android:id="@+id/eqVoice" style="@style/RetroBtn" android:layout_height="28dp" android:text="VOCE" />
+            <Button android:id="@+id/eqTreble" style="@style/RetroBtn" android:layout_height="28dp" android:layout_marginEnd="0dp" android:text="ALTI" />
+        </LinearLayout>
+
+        <LinearLayout
+            android:id="@+id/eqBands"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="6dp"
+            android:orientation="vertical" />
+    </LinearLayout>
+
+    <!-- ===== Playlist ===== -->
+    <LinearLayout
+        android:id="@+id/plPanel"
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_marginTop="6dp"
+        android:layout_weight="1"
+        android:background="@drawable/panel"
+        android:orientation="vertical"
+        android:padding="8dp">
+
+        <TextView style="@style/PanelTitle" android:text="PLAYLIST" />
+
+        <FrameLayout
+            android:layout_width="match_parent"
+            android:layout_height="0dp"
+            android:layout_weight="1"
+            android:background="@drawable/lcd_bg"
+            android:padding="2dp">
+
+            <ListView
+                android:id="@+id/playlist"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:choiceMode="none"
+                android:divider="@null"
+                android:listSelector="@android:color/transparent" />
+
+            <TextView
+                android:id="@+id/plEmpty"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:gravity="center"
+                android:lineSpacingMultiplier="1.3"
+                android:text="Playlist vuota\nTocca + FILE per scegliere dei brani\no + CART per aggiungere una cartella intera\n\nTocco = riproduci · Tocco lungo = seleziona"
+                android:textColor="@color/lcd_dim"
+                android:textSize="12sp" />
+        </FrameLayout>
+
+        <TextView
+            android:id="@+id/plInfo"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="4dp"
+            android:fontFamily="monospace"
+            android:gravity="end"
+            android:text="0 / 0:00"
+            android:textColor="@color/lcd_text"
+            android:textSize="11sp" />
+
+        <HorizontalScrollView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="4dp"
+            android:scrollbars="none">
+
+        <LinearLayout
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:paddingBottom="4dp"
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
+
+            <Button android:id="@+id/plAdd" style="@style/RetroBtn" android:layout_height="30dp" android:text="+ FILE" />
+            <Button android:id="@+id/plDir" style="@style/RetroBtn" android:layout_height="30dp" android:text="+ CART" />
+            <Button android:id="@+id/plRem" style="@style/RetroBtn" android:layout_height="30dp" android:text="− REM" />
+            <Button android:id="@+id/plUp" style="@style/RetroBtn" android:layout_height="30dp" android:text="▲" />
+            <Button android:id="@+id/plDown" style="@style/RetroBtn" android:layout_height="30dp" android:text="▼" />
+            <Button android:id="@+id/plClear" style="@style/RetroBtn" android:layout_height="30dp" android:text="CLEAR" />
+        </LinearLayout>
+        </HorizontalScrollView>
+    </LinearLayout>
+</LinearLayout>

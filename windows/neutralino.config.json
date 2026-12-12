@@ -1,0 +1,43 @@
+{
+  "$schema": "https://raw.githubusercontent.com/neutralinojs/neutralinojs/main/schemas/neutralino.config.schema.json",
+  "applicationId": "com.retroplay.desktop",
+  "version": "1.0.0",
+  "defaultMode": "window",
+  "port": 51791,
+  "documentRoot": "/resources/",
+  "url": "/",
+  "enableServer": true,
+  "enableNativeAPI": true,
+  "tokenSecurity": "one-time",
+  "logging": {
+    "enabled": false,
+    "writeToLogFile": false
+  },
+  "nativeAllowList": [
+    "window.getSize",
+    "window.setSize"
+  ],
+  "modes": {
+    "window": {
+      "title": "RetroPlay",
+      "width": 480,
+      "height": 900,
+      "minWidth": 380,
+      "minHeight": 300,
+      "center": true,
+      "resizable": true,
+      "icon": "/resources/icon.png",
+      "enableInspector": false
+    }
+  },
+  "cli": {
+    "binaryName": "RetroPlay",
+    "resourcesPath": "/resources/",
+    "extensionsPath": "/extensions/",
+    "binaryVersion": "6.11.0",
+    "clientVersion": "6.11.0",
+    "frontendLibrary": null
+  },
+  "injectGlobals": true,
+  "injectClientLibrary": false
+}

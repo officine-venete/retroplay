@@ -1,0 +1,512 @@
+package com.retroplay.player
+
+import android.Manifest
+import android.app.Activity
+import android.content.ComponentName
+import android.content.Context
+import android.content.Intent
+import android.content.ServiceConnection
+import android.content.pm.PackageManager
+import android.graphics.Color
+import android.media.audiofx.Visualizer
+import android.net.Uri
+import android.os.Build
+import android.os.Bundle
+import android.os.Handler
+import android.os.IBinder
+import android.os.Looper
+import android.view.View
+import android.view.ViewGroup
+import android.widget.BaseAdapter
+import android.widget.Button
+import android.widget.ImageButton
+import android.widget.LinearLayout
+import android.widget.ListView
+import android.widget.SeekBar
+import android.widget.TextView
+import android.widget.Toast
+import androidx.core.app.ActivityCompat
+import androidx.core.content.ContextCompat
+
+class MainActivity : Activity(), PlayerService.Listener {
+
+    private var svc: PlayerService? = null
+    private val ui = Handler(Looper.getMainLooper())
+    private var pendingUris: List<Uri>? = null
+
+    private lateinit var status: TextView
+    private lateinit var time: TextView
+    private lateinit var title: TextView
+    private lateinit var tech: TextView
+    private lateinit var spectrum: SpectrumView
+    private lateinit var seek: SeekBar
+    private lateinit var volume: SeekBar
+    private lateinit var btnShuffle: Button
+    private lateinit var btnRepeat: Button
+    private lateinit var btnEq: Button
+    private lateinit var btnPl: Button
+    private lateinit var btnPlay: ImageButton
+    private lateinit var eqPanel: View
+    private lateinit var eqOn: Button
+    private lateinit var eqBands: LinearLayout
+    private lateinit var plPanel: View
+    private lateinit var plInfo: TextView
+    private lateinit var listView: ListView
+
+    private val adapter = PlAdapter()
+    private val eqBars = mutableListOf<SeekBar>()
+    private var selected = -1
+    private var showRemaining = false
+    private var userSeeking = false
+    private var visualizer: Visualizer? = null
+    private var lastTitle = ""
+
+    private val conn = object : ServiceConnection {
+        override fun onServiceConnected(name: ComponentName?, binder: IBinder?) {
+            val s = (binder as PlayerService.LocalBinder).service
+            svc = s
+            s.listeners.add(this@MainActivity)
+            volume.progress = (s.volume * 100).toInt()
+            buildEq()
+            pendingUris?.let { s.addUris(it) }
+            pendingUris = null
+            startVisualizer()
+            onPlayerChanged()
+        }
+
+        override fun onServiceDisconnected(name: ComponentName?) {
+            svc = null
+        }
+    }
+
+    private val ticker = object : Runnable {
+        override fun run() {
+            updateTime()
+            ui.postDelayed(this, 250)
+        }
+    }
+
+    // ------------------------------------------------------------------ ciclo di vita
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        setContentView(R.layout.activity_main)
+
+        status = findViewById(R.id.status)
+        time = findViewById(R.id.time)
+        title = findViewById(R.id.title)
+        tech = findViewById(R.id.tech)
+        spectrum = findViewById(R.id.spectrum)
+        seek = findViewById(R.id.seek)
+        volume = findViewById(R.id.volume)
+        btnShuffle = findViewById(R.id.btnShuffle)
+        btnRepeat = findViewById(R.id.btnRepeat)
+        btnEq = findViewById(R.id.btnEq)
+        btnPl = findViewById(R.id.btnPl)
+        btnPlay = findViewById(R.id.btnPlay)
+        eqPanel = findViewById(R.id.eqPanel)
+        eqOn = findViewById(R.id.eqOn)
+        eqBands = findViewById(R.id.eqBands)
+        plPanel = findViewById(R.id.plPanel)
+        plInfo = findViewById(R.id.plInfo)
+        listView = findViewById(R.id.playlist)
+
+        title.isSelected = true // avvia lo scorrimento del titolo
+        listView.adapter = adapter
+        listView.emptyView = findViewById(R.id.plEmpty)
+
+        val prefs = getSharedPreferences("ui", Context.MODE_PRIVATE)
+        setPanel(eqPanel, btnEq, prefs.getBoolean("eq_visible", false))
+        setPanel(plPanel, btnPl, prefs.getBoolean("pl_visible", true))
+
+        bindControls()
+        handleIntent(intent)
+
+        if (Build.VERSION.SDK_INT >= 33 &&
+            ContextCompat.checkSelfPermission(this, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
+        ) {
+            ActivityCompat.requestPermissions(this, arrayOf(Manifest.permission.POST_NOTIFICATIONS), REQ_NOTIF)
+        }
+
+        val i = Intent(this, PlayerService::class.java)
+        startService(i)
+        bindService(i, conn, Context.BIND_AUTO_CREATE)
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        handleIntent(intent)
+    }
+
+    override fun onStart() {
+        super.onStart()
+        ui.post(ticker)
+        startVisualizer()
+    }
+
+    override fun onStop() {
+        ui.removeCallbacks(ticker)
+        stopVisualizer()
+        super.onStop()
+    }
+
+    override fun onDestroy() {
+        svc?.listeners?.remove(this)
+        try { unbindService(conn) } catch (_: Exception) {}
+        super.onDestroy()
+    }
+
+    private fun handleIntent(i: Intent?) {
+        if (i?.action == Intent.ACTION_VIEW) {
+            i.data?.let { uri ->
+                val s = svc
+                if (s != null) s.addUris(listOf(uri)) else pendingUris = listOf(uri)
+            }
+        }
+    }
+
+    // ------------------------------------------------------------------ controlli
+
+    private fun bindControls() {
+        findViewById<View>(R.id.btnPrev).setOnClickListener { svc?.previous() }
+        btnPlay.setOnClickListener {
+            val s = svc ?: return@setOnClickListener
+            if (s.playlist.isEmpty()) openFiles() else s.play()
+        }
+        findViewById<View>(R.id.btnPause).setOnClickListener { svc?.togglePause() }
+        findViewById<View>(R.id.btnStop).setOnClickListener { svc?.stop() }
+        findViewById<View>(R.id.btnNext).setOnClickListener { svc?.next() }
+        findViewById<View>(R.id.btnOpen).setOnClickListener { openFiles() }
+
+        btnShuffle.setOnClickListener { svc?.let { it.shuffle = !it.shuffle; onPlayerChanged() } }
+        btnRepeat.setOnClickListener { svc?.let { it.repeat = (it.repeat + 1) % 3; onPlayerChanged() } }
+
+        btnEq.setOnClickListener { togglePanel(eqPanel, btnEq, "eq_visible") }
+        btnPl.setOnClickListener { togglePanel(plPanel, btnPl, "pl_visible") }
+
+        findViewById<View>(R.id.clock).setOnClickListener {
+            showRemaining = !showRemaining
+            updateTime()
+        }
+        spectrum.setOnClickListener {
+            if (!spectrum.available) askAudioPermission() else spectrum.showBars = !spectrum.showBars
+        }
+
+        volume.setOnSeekBarChangeListener(object : SimpleSeek() {
+            override fun onProgressChanged(b: SeekBar, p: Int, fromUser: Boolean) {
+                if (fromUser) svc?.volume = p / 100f
+            }
+        })
+        seek.setOnSeekBarChangeListener(object : SimpleSeek() {
+            override fun onStartTrackingTouch(b: SeekBar) { userSeeking = true }
+            override fun onStopTrackingTouch(b: SeekBar) {
+                userSeeking = false
+                val s = svc ?: return
+                if (s.duration > 0) s.seekTo(b.progress * s.duration / 1000)
+            }
+        })
+
+        // Playlist: tocco = riproduci, tocco lungo = seleziona (per spostare/rimuovere)
+        listView.setOnItemClickListener { _, _, pos, _ ->
+            selected = pos
+            svc?.playIndex(pos)
+        }
+        listView.setOnItemLongClickListener { _, _, pos, _ ->
+            selected = if (selected == pos) -1 else pos
+            adapter.notifyDataSetChanged()
+            true
+        }
+        findViewById<View>(R.id.plAdd).setOnClickListener { openFiles() }
+        findViewById<View>(R.id.plDir).setOnClickListener { openFolder() }
+        findViewById<View>(R.id.plRem).setOnClickListener {
+            val s = svc ?: return@setOnClickListener
+            if (selected < 0) { toast("Tieni premuto un brano per selezionarlo"); return@setOnClickListener }
+            s.remove(selected)
+            if (selected >= s.playlist.size) selected = s.playlist.size - 1
+            adapter.notifyDataSetChanged()
+        }
+        findViewById<View>(R.id.plUp).setOnClickListener { moveSelected(-1) }
+        findViewById<View>(R.id.plDown).setOnClickListener { moveSelected(1) }
+        findViewById<View>(R.id.plClear).setOnClickListener {
+            svc?.clear(); selected = -1
+        }
+
+        // Equalizzatore
+        eqOn.setOnClickListener { svc?.let { it.setEqEnabled(!it.eqEnabled); refreshEq() } }
+        findViewById<View>(R.id.eqReset).setOnClickListener { svc?.resetEq(); refreshEq() }
+        findViewById<View>(R.id.eqBass).setOnClickListener { preset(intArrayOf(8, 5, 0, -1, -2)) }
+        findViewById<View>(R.id.eqVoice).setOnClickListener { preset(intArrayOf(-3, -1, 4, 3, 0)) }
+        findViewById<View>(R.id.eqTreble).setOnClickListener { preset(intArrayOf(-2, -1, 0, 4, 7)) }
+    }
+
+    private fun moveSelected(dir: Int) {
+        val s = svc ?: return
+        if (selected < 0) { toast("Tieni premuto un brano per selezionarlo"); return }
+        selected = s.move(selected, dir)
+        listView.smoothScrollToPosition(selected)
+    }
+
+    private fun openFiles() {
+        val i = Intent(Intent.ACTION_OPEN_DOCUMENT).apply {
+            addCategory(Intent.CATEGORY_OPENABLE)
+            type = "audio/*"
+            putExtra(Intent.EXTRA_ALLOW_MULTIPLE, true)
+        }
+        try {
+            @Suppress("DEPRECATION")
+            startActivityForResult(i, REQ_OPEN)
+        } catch (_: Exception) {
+            toast("Nessuna app per scegliere i file")
+        }
+    }
+
+    private fun openFolder() {
+        try {
+            @Suppress("DEPRECATION")
+            startActivityForResult(Intent(Intent.ACTION_OPEN_DOCUMENT_TREE), REQ_TREE)
+        } catch (_: Exception) {
+            toast("Nessuna app per scegliere le cartelle")
+        }
+    }
+
+    @Deprecated("Deprecated in Java")
+    override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
+        @Suppress("DEPRECATION")
+        super.onActivityResult(requestCode, resultCode, data)
+        if (resultCode != RESULT_OK || data == null) return
+        if (requestCode == REQ_TREE) {
+            val tree = data.data ?: return
+            try {
+                contentResolver.takePersistableUriPermission(tree, Intent.FLAG_GRANT_READ_URI_PERMISSION)
+            } catch (_: Exception) {
+            }
+            val s = svc ?: return
+            toast("Cerco i brani nella cartella…")
+            s.addTree(tree) { n ->
+                toast(if (n > 0) "+$n brani aggiunti" else "Nessun file audio trovato")
+            }
+            return
+        }
+        if (requestCode != REQ_OPEN) return
+        val uris = mutableListOf<Uri>()
+        data.clipData?.let { c -> for (k in 0 until c.itemCount) uris.add(c.getItemAt(k).uri) }
+        if (uris.isEmpty()) data.data?.let { uris.add(it) }
+        for (u in uris) {
+            try {
+                contentResolver.takePersistableUriPermission(u, Intent.FLAG_GRANT_READ_URI_PERMISSION)
+            } catch (_: Exception) {
+            }
+        }
+        val s = svc
+        if (s != null) s.addUris(uris) else pendingUris = uris
+    }
+
+    private fun setPanel(panel: View, btn: Button, visible: Boolean) {
+        panel.visibility = if (visible) View.VISIBLE else View.GONE
+        setToggle(btn, visible)
+    }
+
+    private fun togglePanel(panel: View, btn: Button, key: String) {
+        val show = panel.visibility != View.VISIBLE
+        setPanel(panel, btn, show)
+        getSharedPreferences("ui", Context.MODE_PRIVATE).edit().putBoolean(key, show).apply()
+    }
+
+    private fun setToggle(btn: Button, on: Boolean) {
+        btn.setTextColor(getColor(if (on) R.color.lcd_text else R.color.text))
+        btn.setShadowLayer(if (on) 6f else 0f, 0f, 0f, getColor(R.color.lcd_text))
+    }
+
+    // ------------------------------------------------------------------ equalizzatore
+
+    private fun buildEq() {
+        val s = svc ?: return
+        eqBands.removeAllViews()
+        eqBars.clear()
+        if (!s.hasEq) {
+            eqBands.addView(TextView(this).apply {
+                text = "Equalizzatore non disponibile su questo telefono"
+                setTextColor(getColor(R.color.label))
+            })
+            return
+        }
+        val r = s.eqRange
+        for (i in 0 until s.eqBandCount) {
+            val row = layoutInflater.inflate(R.layout.item_band, eqBands, false)
+            val hz = s.eqFreqHz(i)
+            row.findViewById<TextView>(R.id.hz).text = if (hz >= 1000) "${hz / 1000}K" else "$hz"
+            val db = row.findViewById<TextView>(R.id.db)
+            val bar = row.findViewById<SeekBar>(R.id.bar)
+            bar.max = r[1] / 100
+            bar.min = r[0] / 100
+            bar.progress = s.eqLevel(i) / 100
+            db.text = dbLabel(bar.progress)
+            bar.setOnSeekBarChangeListener(object : SimpleSeek() {
+                override fun onProgressChanged(b: SeekBar, p: Int, fromUser: Boolean) {
+                    db.text = dbLabel(p)
+                    if (fromUser) {
+                        if (!s.eqEnabled) s.setEqEnabled(true)
+                        s.setEqLevel(i, p * 100)
+                        refreshEqButton()
+                    }
+                }
+
+                override fun onStopTrackingTouch(b: SeekBar) = s.saveEq()
+            })
+            eqBars.add(bar)
+            eqBands.addView(row)
+        }
+        refreshEq()
+    }
+
+    private fun preset(db: IntArray) {
+        svc?.applyPreset(db)
+        refreshEq()
+    }
+
+    private fun refreshEq() {
+        val s = svc ?: return
+        eqBars.forEachIndexed { i, b -> b.progress = s.eqLevel(i) / 100 }
+        refreshEqButton()
+    }
+
+    private fun refreshEqButton() {
+        val on = svc?.eqEnabled == true
+        setToggle(eqOn, on)
+        eqBands.alpha = if (on) 1f else 0.45f
+    }
+
+    private fun dbLabel(v: Int) = if (v > 0) "+$v" else "$v"
+
+    // ------------------------------------------------------------------ visualizzatore
+
+    private fun askAudioPermission() {
+        toast("Per le barre dello spettro Android chiede il permesso audio. Non registra nulla.")
+        ActivityCompat.requestPermissions(this, arrayOf(Manifest.permission.RECORD_AUDIO), REQ_AUDIO)
+    }
+
+    override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<out String>, grantResults: IntArray) {
+        super.onRequestPermissionsResult(requestCode, permissions, grantResults)
+        if (requestCode == REQ_AUDIO) startVisualizer()
+    }
+
+    private fun startVisualizer() {
+        val s = svc ?: return
+        if (visualizer != null) return
+        if (ContextCompat.checkSelfPermission(this, Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
+            spectrum.available = false
+            return
+        }
+        try {
+            visualizer = Visualizer(s.audioSessionId).apply {
+                setCaptureSize(Visualizer.getCaptureSizeRange()[1].coerceAtMost(512))
+                setDataCaptureListener(object : Visualizer.OnDataCaptureListener {
+                    override fun onWaveFormDataCapture(v: Visualizer?, w: ByteArray?, rate: Int) {}
+                    override fun onFftDataCapture(v: Visualizer?, fft: ByteArray?, rate: Int) {
+                        if (fft != null && svc?.state == PlayerService.State.PLAYING) spectrum.setFft(fft)
+                    }
+                }, Visualizer.getMaxCaptureRate() / 2, false, true)
+                setEnabled(true)
+            }
+            spectrum.available = true
+        } catch (_: Exception) {
+            visualizer = null
+            spectrum.available = false
+        }
+    }
+
+    private fun stopVisualizer() {
+        try {
+            visualizer?.setEnabled(false)
+            visualizer?.release()
+        } catch (_: Exception) {
+        }
+        visualizer = null
+    }
+
+    // ------------------------------------------------------------------ aggiornamento schermata
+
+    override fun onPlayerChanged() {
+        val s = svc ?: return
+        status.text = when (s.state) {
+            PlayerService.State.PLAYING -> "► PLAY"
+            PlayerService.State.PAUSED -> "II PAUSA"
+            PlayerService.State.STOPPED -> "■ STOP"
+        }
+        status.setTextColor(getColor(if (s.state == PlayerService.State.STOPPED) R.color.lcd_dim else R.color.lcd_text))
+        btnPlay.isActivated = s.state == PlayerService.State.PLAYING
+        if (s.state != PlayerService.State.PLAYING) spectrum.silence()
+
+        val t = s.playlist.getOrNull(s.current)
+        val newTitle = if (t != null) "*** ${s.current + 1}. ${t.name} (${formatTime(t.durationMs)}) ***"
+        else "*** RetroPlay — aggiungi dei brani ***"
+        if (newTitle != lastTitle) {
+            title.text = newTitle
+            lastTitle = newTitle
+        }
+        tech.text = if (t != null && t.size > 0 && t.durationMs > 0)
+            "${t.size * 8 / t.durationMs} kbps" else "--- kbps"
+
+        setToggle(btnShuffle, s.shuffle)
+        setToggle(btnRepeat, s.repeat > 0)
+        btnRepeat.text = if (s.repeat == 2) "REP 1" else "REP"
+
+        val total = s.playlist.sumOf { if (it.durationMs > 0) it.durationMs else 0L }
+        plInfo.text = "${s.playlist.size} / ${formatTime(total)}"
+        adapter.notifyDataSetChanged()
+        updateTime()
+    }
+
+    private fun updateTime() {
+        val s = svc ?: return
+        val pos = s.position
+        val dur = s.duration
+        time.text = if (showRemaining && dur > 0) {
+            "-" + formatTime(dur - pos)
+        } else {
+            val sec = pos / 1000
+            "%02d:%02d".format(sec / 60, sec % 60)
+        }
+        if (!userSeeking) seek.progress = if (dur > 0) (pos * 1000 / dur).toInt() else 0
+    }
+
+    private fun toast(msg: String) = Toast.makeText(this, msg, Toast.LENGTH_SHORT).show()
+
+    // ------------------------------------------------------------------ adapter playlist
+
+    inner class PlAdapter : BaseAdapter() {
+        override fun getCount() = svc?.playlist?.size ?: 0
+        override fun getItem(position: Int): Any? = svc?.playlist?.getOrNull(position)
+        override fun getItemId(position: Int) = position.toLong()
+
+        override fun getView(position: Int, convertView: View?, parent: ViewGroup): View {
+            val v = convertView ?: layoutInflater.inflate(R.layout.item_track, parent, false)
+            val s = svc ?: return v
+            val t = s.playlist.getOrNull(position) ?: return v
+            val isCur = position == s.current
+            val main = if (isCur) Color.WHITE else getColor(R.color.lcd_text)
+            val dim = if (isCur) Color.WHITE else getColor(R.color.lcd_dim)
+            v.findViewById<TextView>(R.id.num).apply { text = "${position + 1}."; setTextColor(dim) }
+            v.findViewById<TextView>(R.id.name).apply { text = t.name; setTextColor(main) }
+            v.findViewById<TextView>(R.id.dur).apply {
+                text = if (t.durationMs > 0) formatTime(t.durationMs) else ""
+                setTextColor(dim)
+            }
+            v.setBackgroundColor(if (position == selected) getColor(R.color.sel) else Color.TRANSPARENT)
+            return v
+        }
+    }
+
+    abstract class SimpleSeek : SeekBar.OnSeekBarChangeListener {
+        override fun onProgressChanged(b: SeekBar, p: Int, fromUser: Boolean) {}
+        override fun onStartTrackingTouch(b: SeekBar) {}
+        override fun onStopTrackingTouch(b: SeekBar) {}
+    }
+
+    companion object {
+        private const val REQ_OPEN = 1
+        private const val REQ_NOTIF = 2
+        private const val REQ_AUDIO = 3
+        private const val REQ_TREE = 4
+    }
+}
