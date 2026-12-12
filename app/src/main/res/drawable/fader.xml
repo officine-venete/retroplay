@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Manopola del cursore in alluminio con linea centrale -->
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:width="20dp" android:height="32dp" android:top="2dp">
+        <shape><corners android:radius="3dp" /><solid android:color="#66000000" /></shape></item>
+    <item android:width="20dp" android:height="30dp">
+        <shape><corners android:radius="3dp" />
+            <gradient android:angle="270" android:startColor="#FFF7F8FA" android:centerColor="#FFB4B8BE" android:endColor="#FF9A9EA5" />
+            <stroke android:width="1dp" android:color="#FF55595F" /></shape></item>
+    <item android:width="4dp" android:height="22dp" android:gravity="center">
+        <shape><solid android:color="#FF3A3D43" /></shape></item>
+</layer-list>

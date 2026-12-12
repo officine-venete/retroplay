@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Barra della finestra: antracite che sfuma nel nero, filetto champagne -->
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item><shape><gradient android:angle="270" android:startColor="@color/bar_top" android:endColor="@color/bar_bottom" /></shape></item>
+    <item android:gravity="bottom" android:height="1dp"><shape><solid android:color="@color/champ" /></shape></item>
+</layer-list>

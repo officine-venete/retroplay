@@ -1,56 +1,109 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <style name="Theme.RetroPlay" parent="android:Theme.Material.NoActionBar">
-        <item name="android:windowBackground">@color/bg</item>
-        <item name="android:statusBarColor">@color/bg</item>
-        <item name="android:navigationBarColor">@color/bg</item>
-        <item name="android:colorAccent">@color/lcd_text</item>
-        <item name="android:textColor">@color/text</item>
+        <item name="android:windowBackground">@color/rack</item>
+        <item name="android:statusBarColor">@color/rack</item>
+        <item name="android:navigationBarColor">@color/rack</item>
+        <item name="android:colorAccent">@color/champ</item>
+        <item name="android:textColor">@color/ink</item>
+        <item name="android:fontFamily">@font/rubik</item>
     </style>
 
-    <style name="RetroBtn">
-        <item name="android:layout_width">wrap_content</item>
-        <item name="android:layout_height">36dp</item>
-        <item name="android:minWidth">0dp</item>
-        <item name="android:minHeight">0dp</item>
-        <item name="android:paddingStart">10dp</item>
-        <item name="android:paddingEnd">10dp</item>
-        <item name="android:paddingTop">0dp</item>
-        <item name="android:paddingBottom">0dp</item>
-        <item name="android:background">@drawable/btn_bg</item>
-        <item name="android:stateListAnimator">@null</item>
-        <item name="android:textAllCaps">false</item>
-        <item name="android:textColor">@color/text</item>
-        <item name="android:textSize">11sp</item>
-        <item name="android:fontFamily">sans-serif-condensed</item>
-        <item name="android:letterSpacing">0.08</item>
-        <item name="android:layout_marginEnd">4dp</item>
-    </style>
-
-    <style name="RetroIconBtn">
-        <item name="android:layout_width">48dp</item>
-        <item name="android:layout_height">42dp</item>
-        <item name="android:background">@drawable/btn_bg</item>
-        <item name="android:stateListAnimator">@null</item>
-        <item name="android:scaleType">center</item>
-        <item name="android:tint">@color/text</item>
-        <item name="android:layout_marginEnd">4dp</item>
-    </style>
-
-    <style name="PanelTitle">
+    <!-- Pannello in alluminio -->
+    <style name="Panel">
         <item name="android:layout_width">match_parent</item>
         <item name="android:layout_height">wrap_content</item>
-        <item name="android:gravity">center</item>
-        <item name="android:textColor">@color/accent</item>
-        <item name="android:textSize">10sp</item>
-        <item name="android:textStyle">bold</item>
-        <item name="android:letterSpacing">0.3</item>
-        <item name="android:layout_marginBottom">6dp</item>
+        <item name="android:background">@drawable/panel</item>
+        <item name="android:orientation">vertical</item>
+        <item name="android:layout_marginBottom">10dp</item>
+    </style>
+
+    <style name="PanelBody">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:orientation">vertical</item>
+        <item name="android:paddingStart">12dp</item>
+        <item name="android:paddingEnd">12dp</item>
+        <item name="android:paddingTop">10dp</item>
+        <item name="android:paddingBottom">14dp</item>
+    </style>
+
+    <!-- Barra della finestra antracite con scritta champagne -->
+    <style name="PanelTitle">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">30dp</item>
+        <item name="android:layout_marginStart">1dp</item>
+        <item name="android:layout_marginEnd">1dp</item>
+        <item name="android:layout_marginTop">1dp</item>
+        <item name="android:background">@drawable/title_bar</item>
+        <item name="android:gravity">center_vertical</item>
+        <item name="android:paddingStart">12dp</item>
+        <item name="android:drawableStart">@drawable/title_dot</item>
+        <item name="android:drawablePadding">10dp</item>
+        <item name="android:textColor">@color/champ</item>
+        <item name="android:textSize">12sp</item>
+        <item name="android:fontFamily">@font/rubik_medium</item>
+        <item name="android:letterSpacing">0.2</item>
+    </style>
+
+    <!-- Tasto fisico -->
+    <style name="Key">
+        <item name="android:layout_width">0dp</item>
+        <item name="android:layout_height">48dp</item>
+        <item name="android:layout_weight">1</item>
+        <item name="android:minWidth">0dp</item>
+        <item name="android:minHeight">0dp</item>
+        <item name="android:paddingStart">6dp</item>
+        <item name="android:paddingEnd">6dp</item>
+        <item name="android:paddingTop">1dp</item>
+        <item name="android:paddingBottom">5dp</item>
+        <item name="android:background">@drawable/key</item>
+        <item name="android:stateListAnimator">@null</item>
+        <item name="android:textAllCaps">false</item>
+        <item name="android:textColor">@color/ink</item>
+        <item name="android:textSize">12sp</item>
+        <item name="android:fontFamily">@font/rubik_medium</item>
+        <item name="android:letterSpacing">0.08</item>
+        <item name="android:shadowColor">@color/engrave</item>
+        <item name="android:shadowDy">1.5</item>
+        <item name="android:shadowRadius">0.01</item>
+        <item name="android:layout_marginEnd">6dp</item>
+    </style>
+
+    <!-- Tasto con spia LED (EQ, PL, SHUF, REP, ON) -->
+    <style name="ToggleKey" parent="Key">
+        <item name="android:drawableTop">@drawable/led_off</item>
+        <item name="android:paddingTop">6dp</item>
+        <item name="android:drawablePadding">2dp</item>
+    </style>
+
+    <style name="IconKey">
+        <item name="android:layout_width">0dp</item>
+        <item name="android:layout_height">56dp</item>
+        <item name="android:layout_weight">1</item>
+        <item name="android:background">@drawable/key</item>
+        <item name="android:stateListAnimator">@null</item>
+        <item name="android:scaleType">center</item>
+        <item name="android:paddingBottom">4dp</item>
+        <item name="android:tint">@color/ink</item>
+        <item name="android:layout_marginEnd">6dp</item>
+    </style>
+
+    <style name="Engraved">
+        <item name="android:textColor">@color/ink</item>
+        <item name="android:fontFamily">@font/rubik_medium</item>
+        <item name="android:shadowColor">@color/engrave</item>
+        <item name="android:shadowDy">1.5</item>
+        <item name="android:shadowRadius">0.01</item>
     </style>
 
     <style name="RetroSeek">
-        <item name="android:progressTint">@color/lcd_text</item>
-        <item name="android:progressBackgroundTint">@color/edge_hi</item>
-        <item name="android:thumbTint">@color/text</item>
+        <item name="android:progressDrawable">@drawable/seek_track</item>
+        <item name="android:thumb">@drawable/fader</item>
+        <item name="android:splitTrack">false</item>
+        <item name="android:paddingStart">12dp</item>
+        <item name="android:paddingEnd">12dp</item>
+        <item name="android:maxHeight">7dp</item>
+        <item name="android:minHeight">7dp</item>
     </style>
 </resources>

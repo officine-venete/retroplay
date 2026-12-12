@@ -1,17 +1,19 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <color name="bg">#FF111118</color>
-    <color name="body">#FF2B2B38</color>
-    <color name="edge_hi">#FF55556A</color>
-    <color name="edge_lo">#FF12121A</color>
-    <color name="btn">#FF3C3C4C</color>
-    <color name="btn_hi">#FF6A6A80</color>
-    <color name="btn_lo">#FF16161E</color>
-    <color name="lcd">#FF000000</color>
-    <color name="lcd_text">#FF00E65C</color>
-    <color name="lcd_dim">#FF0A5A2A</color>
-    <color name="accent">#FFE8B800</color>
-    <color name="text">#FFC9C9D6</color>
-    <color name="label">#FF9A9AB0</color>
-    <color name="sel">#FF0A2A4A</color>
+    <color name="rack">#FF17181B</color>
+    <color name="ink">#FF2B2E34</color>
+    <color name="engrave">#A6FFFFFF</color>
+    <color name="champ">#FFD9C79A</color>
+    <color name="bar_top">#FF3A3D42</color>
+    <color name="bar_bottom">#FF0D0E10</color>
+    <color name="lcd">#FF050806</color>
+    <color name="lcd_text">#FF2BF07A</color>
+    <color name="lcd_dim">#FF11602F</color>
+    <color name="led_off">#FF5A4A2A</color>
+    <color name="led_on">#FFFFB21C</color>
+    <color name="led_green">#FF3CFF7A</color>
+    <color name="sel">#FF2C2F34</color>
+    <color name="muted">#FF6B6E75</color>
+    <color name="text">#FFD4D4DE</color>
+    <color name="label">#FF6B6E75</color>
 </resources>

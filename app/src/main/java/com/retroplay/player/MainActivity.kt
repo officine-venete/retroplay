@@ -46,6 +46,7 @@ class MainActivity : Activity(), PlayerService.Listener {
     private lateinit var btnEq: Button
     private lateinit var btnPl: Button
     private lateinit var btnPlay: ImageButton
+    private lateinit var playLed: View
     private lateinit var eqPanel: View
     private lateinit var eqOn: Button
     private lateinit var eqBands: LinearLayout
@@ -104,6 +105,7 @@ class MainActivity : Activity(), PlayerService.Listener {
         btnEq = findViewById(R.id.btnEq)
         btnPl = findViewById(R.id.btnPl)
         btnPlay = findViewById(R.id.btnPlay)
+        playLed = findViewById(R.id.playLed)
         eqPanel = findViewById(R.id.eqPanel)
         eqOn = findViewById(R.id.eqOn)
         eqBands = findViewById(R.id.eqBands)
@@ -112,6 +114,7 @@ class MainActivity : Activity(), PlayerService.Listener {
         listView = findViewById(R.id.playlist)
 
         title.isSelected = true // avvia lo scorrimento del titolo
+        spectrum.visStyle = getSharedPreferences("ui", Context.MODE_PRIVATE).getInt("vis_style", 0)
         listView.adapter = adapter
         listView.emptyView = findViewById(R.id.plEmpty)
 
@@ -177,6 +180,13 @@ class MainActivity : Activity(), PlayerService.Listener {
         findViewById<View>(R.id.btnStop).setOnClickListener { svc?.stop() }
         findViewById<View>(R.id.btnNext).setOnClickListener { svc?.next() }
         findViewById<View>(R.id.btnOpen).setOnClickListener { openFiles() }
+        findViewById<View>(R.id.btnDonate).setOnClickListener {
+            try {
+                startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(DONATE_URL)))
+            } catch (_: Exception) {
+                toast("Nessun browser trovato")
+            }
+        }
 
         btnShuffle.setOnClickListener { svc?.let { it.shuffle = !it.shuffle; onPlayerChanged() } }
         btnRepeat.setOnClickListener { svc?.let { it.repeat = (it.repeat + 1) % 3; onPlayerChanged() } }
@@ -189,7 +199,11 @@ class MainActivity : Activity(), PlayerService.Listener {
             updateTime()
         }
         spectrum.setOnClickListener {
-            if (!spectrum.available) askAudioPermission() else spectrum.showBars = !spectrum.showBars
+            if (!spectrum.available) askAudioPermission()
+            else {
+                spectrum.nextStyle()
+                getSharedPreferences("ui", Context.MODE_PRIVATE).edit().putInt("vis_style", spectrum.visStyle).apply()
+            }
         }
 
         volume.setOnSeekBarChangeListener(object : SimpleSeek() {
@@ -312,9 +326,9 @@ class MainActivity : Activity(), PlayerService.Listener {
         getSharedPreferences("ui", Context.MODE_PRIVATE).edit().putBoolean(key, show).apply()
     }
 
+    /** Accende o spegne la spia LED sopra la scritta del tasto. */
     private fun setToggle(btn: Button, on: Boolean) {
-        btn.setTextColor(getColor(if (on) R.color.lcd_text else R.color.text))
-        btn.setShadowLayer(if (on) 6f else 0f, 0f, 0f, getColor(R.color.lcd_text))
+        btn.setCompoundDrawablesWithIntrinsicBounds(null, getDrawable(if (on) R.drawable.led_on else R.drawable.led_off), null, null)
     }
 
     // ------------------------------------------------------------------ equalizzatore
@@ -326,7 +340,7 @@ class MainActivity : Activity(), PlayerService.Listener {
         if (!s.hasEq) {
             eqBands.addView(TextView(this).apply {
                 text = "Equalizzatore non disponibile su questo telefono"
-                setTextColor(getColor(R.color.label))
+                setTextColor(getColor(R.color.ink))
             })
             return
         }
@@ -401,11 +415,13 @@ class MainActivity : Activity(), PlayerService.Listener {
             visualizer = Visualizer(s.audioSessionId).apply {
                 setCaptureSize(Visualizer.getCaptureSizeRange()[1].coerceAtMost(512))
                 setDataCaptureListener(object : Visualizer.OnDataCaptureListener {
-                    override fun onWaveFormDataCapture(v: Visualizer?, w: ByteArray?, rate: Int) {}
+                    override fun onWaveFormDataCapture(v: Visualizer?, w: ByteArray?, rate: Int) {
+                        if (w != null && svc?.state == PlayerService.State.PLAYING) spectrum.setWave(w)
+                    }
                     override fun onFftDataCapture(v: Visualizer?, fft: ByteArray?, rate: Int) {
                         if (fft != null && svc?.state == PlayerService.State.PLAYING) spectrum.setFft(fft)
                     }
-                }, Visualizer.getMaxCaptureRate() / 2, false, true)
+                }, Visualizer.getMaxCaptureRate() / 2, true, true)
                 setEnabled(true)
             }
             spectrum.available = true
@@ -434,7 +450,7 @@ class MainActivity : Activity(), PlayerService.Listener {
             PlayerService.State.STOPPED -> "■ STOP"
         }
         status.setTextColor(getColor(if (s.state == PlayerService.State.STOPPED) R.color.lcd_dim else R.color.lcd_text))
-        btnPlay.isActivated = s.state == PlayerService.State.PLAYING
+        playLed.setBackgroundResource(if (s.state == PlayerService.State.PLAYING) R.drawable.led_green else R.drawable.led_off)
         if (s.state != PlayerService.State.PLAYING) spectrum.silence()
 
         val t = s.playlist.getOrNull(s.current)
@@ -504,6 +520,7 @@ class MainActivity : Activity(), PlayerService.Listener {
     }
 
     companion object {
+        private const val DONATE_URL = "https://www.paypal.com/paypalme/ManuelScapin"
         private const val REQ_OPEN = 1
         private const val REQ_NOTIF = 2
         private const val REQ_AUDIO = 3

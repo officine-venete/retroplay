@@ -1,6 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- Pannello in alluminio satinato con bordo nero e filo di luce in alto -->
 <layer-list xmlns:android="http://schemas.android.com/apk/res/android">
-    <item><shape><solid android:color="@color/edge_lo" /></shape></item>
-    <item android:right="2dp" android:bottom="2dp"><shape><solid android:color="@color/edge_hi" /></shape></item>
-    <item android:left="2dp" android:top="2dp" android:right="2dp" android:bottom="2dp"><shape><solid android:color="@color/body" /></shape></item>
+    <item><shape><corners android:radius="6dp" /><solid android:color="#FF000000" /></shape></item>
+    <item android:left="1dp" android:top="1dp" android:right="1dp" android:bottom="1dp" android:drawable="@drawable/alu_tile" />
+    <item android:left="1dp" android:top="1dp" android:right="1dp" android:gravity="top" android:height="1dp">
+        <shape><solid android:color="#CCFFFFFF" /></shape></item>
+    <item android:left="1dp" android:right="1dp" android:bottom="1dp" android:gravity="bottom" android:height="2dp">
+        <shape><solid android:color="#FF8D9198" /></shape></item>
 </layer-list>

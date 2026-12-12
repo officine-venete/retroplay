@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:top="4dp"><shape><corners android:radius="5dp" /><solid android:color="#FF7D6A3E" /></shape></item>
+    <item android:top="0dp" android:bottom="4dp"><shape><corners android:radius="5dp" /><solid android:color="#FF5A4A26" /></shape></item>
+    <item android:left="1dp" android:top="1dp" android:right="1dp" android:bottom="5dp" android:drawable="@drawable/champ_body" />
+    <item android:left="1dp" android:top="1dp" android:right="1dp" android:bottom="5dp">
+        <shape><corners android:radius="4dp" />
+            <gradient android:angle="270" android:startColor="#40FFFFFF" android:centerColor="#1FFFFFFF" android:endColor="#14000000" /></shape></item>
+    <item android:left="2dp" android:top="1dp" android:right="2dp" android:gravity="top" android:height="1dp">
+        <shape><solid android:color="#E6FFFFFF" /></shape></item>
+</layer-list>
