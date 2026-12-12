@@ -4,7 +4,7 @@
 set -e
 cd "$(dirname "$0")"
 [ -d bin ] || neu update
-cp ../web/index.html ../web/alu.jpg resources/
+cp ../web/index.html ../web/metal.jpg resources/
 python3 - <<'PY'
 import re
 p='resources/index.html'; s=open(p).read()
