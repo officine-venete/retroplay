@@ -1,43 +1,51 @@
 # RetroPlay
 
-Lettore musicale leggero in stile hi-fi anni '80/'90, in tre versioni:
+Lettore musicale leggero in stile hi-fi anni '80/'90: pannelli in alluminio satinato, tasti fisici con spie LED, display verdi e 7 stili di visualizzatore.
 
-- **Android**: app nativa (questa cartella principale)
-- **Web**: `web/index.html`, un'unica pagina che funziona nel browser
-- **Windows**: `windows/`, eseguibile da circa 3 MB costruito dalla versione web con Neutralino (`windows/build.sh`)
+Tre versioni, stessa grafica:
 
----
-
-## Android
-
-Lettore MP3 leggero in stile lettori desktop anni '90. Nessuna libreria pesante: solo `androidx.core` e `androidx.media`.
+| Versione | Dove | Come si ottiene |
+|---|---|---|
+| **Android** | cartella principale | APK compilato automaticamente da GitHub Actions |
+| **Web** | `web/index.html` | una sola pagina, si apre nel browser |
+| **Windows** | `windows/` | `RetroPlay.exe` da circa 3 MB, costruito dalla versione web con Neutralino |
 
 ## Funzioni
-- Play, pausa, stop, precedente/successivo, barra di avanzamento, volume
-- Playlist salvata tra un avvio e l'altro: tocco = riproduci, tocco lungo = seleziona, poi ▲ ▼ − REM per spostare o togliere
-- Equalizzatore del telefono (di solito 5 bande) con ON, RESET e tre preset: BASSI, VOCE, ALTI
-- Analizzatore di spettro (tocca il display dell'orologio-spettro per attivarlo: Android chiede il permesso audio, l'app non registra nulla)
-- Shuffle e ripeti (spento / tutta la playlist / un brano)
-- Musica in background con controlli nella notifica, nella schermata di blocco e dalle cuffie; pausa automatica quando stacchi le cuffie
-- "Apri con RetroPlay" dai file audio del telefono
+- Play, pausa, stop, precedente/successivo, avanzamento, volume
+- Playlist: aggiungi singoli file o **cartelle intere con le sottocartelle** (ordinati per nome)
+- Equalizzatore con ON, RESET e preset BASSI, VOCE, ALTI
+- Visualizzatore a 7 stili: LED, Neon, Specchio, Onda, Montagne, Particelle, Spento (tocca per cambiare)
+- Shuffle e ripeti (no / tutta la playlist / un brano)
+- Android: riproduzione in background, comandi in notifica, schermata di blocco e cuffie; playlist salvata
+- Formati: MP3, M4A/AAC, FLAC, OGG, Opus, WAV
 
+## Android
 Richiede Android 8.0 o successivo.
 
-## Come ottenere l'APK
+- **Da GitHub:** a ogni modifica il workflow `.github/workflows/build-apk.yml` compila l'APK. Lo trovi in *Actions › ultima esecuzione › Artifacts › RetroPlay-apk*.
+- **Da Android Studio:** apri la cartella, attendi la sincronizzazione di Gradle e fai *Build › Build APK(s)*.
 
-**Opzione A – Android Studio**
-1. Apri la cartella `RetroPlay` con Android Studio (File › Open).
-2. Attendi la sincronizzazione di Gradle (scarica tutto da solo la prima volta).
-3. Build › Build APK(s), oppure collega il telefono e premi ▶ Run.
+L'APK è firmato con la chiave di debug: va bene per installarlo sul proprio telefono. Per il Play Store serve una chiave di firma propria.
 
-**Opzione B – GitHub, senza installare niente**
-1. A ogni caricamento su GitHub il workflow in `.github/workflows/build-apk.yml` compila l'APK da solo.
-2. Scaricalo da Actions › ultima esecuzione › Artifacts › `RetroPlay-apk`.
+Il visualizzatore chiede il permesso "microfono": Android lo richiede per leggere l'audio in uscita, l'app non registra nulla.
 
-L'APK è firmato con la chiave di debug: va bene per installarlo sul tuo telefono (consenti "installa app sconosciute"). Per il Play Store serve una chiave di firma tua.
+## Web
+Apri `web/index.html` nel browser, oppure pubblicalo su un qualsiasi hosting statico (anche GitHub Pages).
 
-## Struttura
-- `PlayerService.kt` – riproduzione, playlist, equalizzatore, notifica
-- `MainActivity.kt` – schermata e controlli
-- `SpectrumView.kt` – barre dello spettro
-- `Track.kt` – dati del brano e salvataggio playlist
+## Windows
+```
+npm i -g @neutralinojs/neu
+cd windows && ./build.sh
+```
+Il risultato è `windows/out/RetroPlay.exe` (Windows 10/11, usa WebView2 già presente nel sistema).
+
+## Sostieni il progetto
+Se RetroPlay ti piace puoi offrirmi un caffè: [paypal.me/ManuelScapin](https://www.paypal.com/paypalme/ManuelScapin)
+
+## Licenza
+RetroPlay è software libero sotto **licenza MIT** (vedi `LICENSE`): puoi usarlo, modificarlo e ridistribuirlo liberamente, anche per scopi commerciali, mantenendo l'avviso di copyright.
+
+Componenti di terze parti:
+- Font **Rubik** – SIL Open Font License 1.1 (`licenses/OFL-Rubik.txt`)
+- **Neutralinojs** (solo versione Windows) – licenza MIT
+- La texture in alluminio satinato è generata al computer appositamente per RetroPlay.

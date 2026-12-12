@@ -123,6 +123,15 @@
   .plbar .info2{margin-left:auto;font-family:"Courier New",monospace;font-weight:bold;color:var(--ink);font-size:13px;text-shadow:0 1px 0 var(--engrave)}
   .drop{outline:2px dashed var(--champ);outline-offset:-4px}
   input[type=file]{display:none}
+  .foot{display:flex;flex-direction:column;align-items:center;gap:8px;margin:2px 0 16px}
+  .donate{display:inline-flex;align-items:center;gap:8px;height:42px;padding:0 20px;border-radius:5px;text-decoration:none;
+    color:#3a2a08;font-weight:500;letter-spacing:1px;text-shadow:0 1px 0 rgba(255,255,255,.5);
+    background:linear-gradient(180deg,#f3e6c2 0%,#d9c79a 55%,#bfa974 100%);
+    box-shadow:inset 0 1px 0 #fff8e6,0 0 0 1px #5a4a26,0 4px 0 #7d6a3e,0 5px 6px rgba(0,0,0,.45);transition:transform .05s,box-shadow .05s}
+  .donate svg{color:#a3242f;filter:drop-shadow(0 1px 0 rgba(255,255,255,.6))}
+  .donate:active{transform:translateY(3px);box-shadow:inset 0 1px 0 #fff8e6,0 0 0 1px #5a4a26,0 1px 0 #7d6a3e,0 1px 2px rgba(0,0,0,.4)}
+  .donate:focus-visible{outline:2px solid var(--champ);outline-offset:3px}
+  .credit{font-size:11px;color:#6b6e75}
   .hint{font-size:11px;color:#6b6e75;text-align:center;margin:2px 0 8px}
   @media (max-width:480px){body{padding:6px}.screen .time{font-size:52px}.win>.in{padding:10px 10px 14px}}
   @media (prefers-reduced-motion:reduce){*{transition:none!important}}
@@ -193,6 +202,13 @@
     </div>
   </div>
   <div class="hint">Trascina qui file o cartelle · Spazio = play/pausa · ←/→ = brano prec./succ.</div>
+  <div class="foot">
+    <a class="donate" id="donate" href="https://www.paypal.com/paypalme/ManuelScapin" target="_blank" rel="noopener">
+      <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor" aria-hidden="true"><path d="M12 21s-7.5-4.6-9.6-9.2C1 8.6 3 5 6.5 5c2 0 3.4 1.1 4.2 2.4h2.6C14.1 6.1 15.5 5 17.5 5 21 5 23 8.6 21.6 11.8 19.5 16.4 12 21 12 21z"/></svg>
+      Donate
+    </a>
+    <div class="credit">RetroPlay · software libero (licenza MIT)</div>
+  </div>
 </div>
 
 <input type="file" id="file" accept="audio/*,.mp3,.m4a,.ogg,.wav,.flac" multiple>
@@ -681,6 +697,10 @@
       }, 60);
     };
     new ResizeObserver(fit).observe(appEl);
+    $('donate').addEventListener('click', e => {
+      e.preventDefault();
+      try { Neutralino.os.open(e.currentTarget.href); } catch(err){}
+    });
     window.addEventListener('load', fit);
   }
 

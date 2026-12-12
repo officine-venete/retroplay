@@ -15,7 +15,8 @@
   },
   "nativeAllowList": [
     "window.getSize",
-    "window.setSize"
+    "window.setSize",
+    "os.open"
   ],
   "modes": {
     "window": {
