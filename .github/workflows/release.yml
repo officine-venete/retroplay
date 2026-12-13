@@ -1,0 +1,66 @@
+name: Pubblica versione
+
+# Si avvia creando un tag che inizia con "v" (es. v1.0) oppure a mano da Actions.
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Nome della versione (es. v1.0)"
+        required: true
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "8.7"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Nome versione
+        id: v
+        run: echo "tag=${{ github.event.inputs.tag || github.ref_name }}" >> "$GITHUB_OUTPUT"
+
+      - name: Compila APK Android
+        run: gradle assembleRelease --no-daemon
+
+      - name: Compila RetroPlay.exe per Windows
+        run: |
+          npm i -g @neutralinojs/neu
+          ./windows/build.sh
+
+      - name: Prepara i file
+        run: |
+          mkdir -p dist
+          cp app/build/outputs/apk/release/*.apk "dist/RetroPlay-${{ steps.v.outputs.tag }}-android.apk"
+          mkdir -p win/RetroPlay-Windows
+          cp windows/out/RetroPlay.exe win/RetroPlay-Windows/
+          cp LICENSE win/RetroPlay-Windows/LICENSE.txt
+          cp windows/LEGGIMI.txt win/RetroPlay-Windows/
+          (cd win && zip -qr "../dist/RetroPlay-${{ steps.v.outputs.tag }}-windows.zip" RetroPlay-Windows)
+
+      - name: Crea la release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ steps.v.outputs.tag }}
+          name: RetroPlay ${{ steps.v.outputs.tag }}
+          body: |
+            **Scarica:**
+            - **Android**: `RetroPlay-${{ steps.v.outputs.tag }}-android.apk` – aprilo sul telefono e consenti l'installazione (Android 8 o successivo)
+            - **Windows**: `RetroPlay-${{ steps.v.outputs.tag }}-windows.zip` – estrai e avvia `RetroPlay.exe` (Windows 10/11, 64 bit)
+            - **Web**: https://officine-venete.github.io/retroplay/
+
+            Software libero con licenza MIT.
+          files: dist/*

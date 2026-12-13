@@ -1,0 +1,19 @@
+RetroPlay per Windows
+=====================
+
+Avvio: fai doppio clic su RetroPlay.exe. Non serve installarlo:
+puoi metterlo dove vuoi (Desktop, una chiavetta USB...).
+
+Primo avvio: Windows potrebbe mostrare "Windows ha protetto il PC",
+perché il programma non ha una firma digitale a pagamento.
+Clicca "Ulteriori informazioni" e poi "Esegui comunque".
+
+Requisiti: Windows 10 o 11 (64 bit). Usa Microsoft Edge WebView2,
+già presente in Windows 11 e nei Windows 10 aggiornati. Se manca,
+si scarica gratis dal sito Microsoft ("WebView2 Runtime").
+
+Aggiungere brani: + FILE per singoli brani, + CARTELLA per una cartella
+intera con le sottocartelle, oppure trascina file e cartelle nella finestra.
+
+Licenza: software libero MIT (vedi LICENSE.txt).
+Ti piace? Puoi sostenerlo col pulsante Donate nell'app.

@@ -4,6 +4,10 @@ Lettore musicale leggero in stile hi-fi anni '80/'90: tasti fisici con spie LED,
 
 Tre interfacce a scelta, sotto la playlist: **Alluminio** (spazzolato), **Grigio** (piatta e scura, stile Windows 95) e **Chiaro** (metallo chiarissimo).
 
+**Prova subito la versione web:** https://officine-venete.github.io/retroplay/
+
+**Scarica Android e Windows:** dalla sezione [Releases](https://github.com/officine-venete/retroplay/releases).
+
 Tre versioni, stessa grafica:
 
 | Versione | Dove | Come si ottiene |
@@ -24,7 +28,7 @@ Tre versioni, stessa grafica:
 ## Android
 Richiede Android 8.0 o successivo.
 
-- **Da GitHub:** a ogni modifica il workflow `.github/workflows/build-apk.yml` compila l'APK. Lo trovi in *Actions › ultima esecuzione › Artifacts › RetroPlay-apk*.
+- **Da GitHub:** scarica l'APK dalla sezione **Releases**. In più, a ogni modifica il workflow `.github/workflows/build-apk.yml` compila l'APK. Lo trovi in *Actions › ultima esecuzione › Artifacts › RetroPlay-apk*.
 - **Da Android Studio:** apri la cartella, attendi la sincronizzazione di Gradle e fai *Build › Build APK(s)*.
 
 L'APK è firmato con la chiave di debug: va bene per installarlo sul proprio telefono. Per il Play Store serve una chiave di firma propria.
