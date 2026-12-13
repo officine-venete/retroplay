@@ -15,6 +15,7 @@ import android.os.Bundle
 import android.os.Handler
 import android.os.IBinder
 import android.os.Looper
+import android.view.Gravity
 import android.view.View
 import android.view.ViewGroup
 import android.widget.BaseAdapter
@@ -22,6 +23,7 @@ import android.widget.Button
 import android.widget.ImageButton
 import android.widget.LinearLayout
 import android.widget.ListView
+import android.widget.PopupMenu
 import android.widget.SeekBar
 import android.widget.TextView
 import android.widget.Toast
@@ -261,19 +263,25 @@ class MainActivity : Activity(), PlayerService.Listener {
         findViewById<View>(R.id.eqTreble).setOnClickListener { preset(intArrayOf(-2, -1, 0, 4, 7)) }
     }
 
+    /** Menu a tendina in alto a destra per scegliere l'interfaccia. */
     private fun bindSkins(current: String) {
-        val keys = mapOf(
-            "alluminio" to findViewById<Button>(R.id.skinAlu),
-            "grigio" to findViewById<Button>(R.id.skinGrigio),
-            "chiaro" to findViewById<Button>(R.id.skinChiaro),
-        )
-        keys.forEach { (name, btn) ->
-            setToggle(btn, name == current)
-            btn.setOnClickListener {
-                if (name == current) return@setOnClickListener
-                getSharedPreferences("ui", Context.MODE_PRIVATE).edit().putString("skin", name).apply()
-                recreate()
+        val names = listOf("alluminio" to "Alluminio", "grigio" to "Grigio", "chiaro" to "Chiaro")
+        val anchor = findViewById<TextView>(R.id.skinMenu)
+        anchor.text = "${current.uppercase()} ▾"
+        anchor.setOnClickListener {
+            val menu = PopupMenu(this, anchor, Gravity.END)
+            names.forEachIndexed { i, (_, label) -> menu.menu.add(0, i, i, label) }
+            menu.menu.setGroupCheckable(0, true, true)
+            menu.menu.getItem(names.indexOfFirst { it.first == current }.coerceAtLeast(0)).isChecked = true
+            menu.setOnMenuItemClickListener { item ->
+                val chosen = names[item.itemId].first
+                if (chosen != current) {
+                    getSharedPreferences("ui", Context.MODE_PRIVATE).edit().putString("skin", chosen).apply()
+                    recreate()
+                }
+                true
             }
+            menu.show()
         }
     }
 

@@ -15,7 +15,28 @@
         <!-- ===== Lettore ===== -->
         <LinearLayout style="@style/Panel">
 
-            <TextView style="@style/PanelTitle" android:text="RETROPLAY" />
+            <FrameLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content">
+
+                <TextView style="@style/PanelTitle" android:text="RETROPLAY" />
+
+                <!-- Menu a tendina dell'interfaccia -->
+                <TextView
+                    android:id="@+id/skinMenu"
+                    android:layout_width="wrap_content"
+                    android:layout_height="31dp"
+                    android:layout_gravity="end|top"
+                    android:background="?android:attr/selectableItemBackground"
+                    android:fontFamily="@font/rubik_medium"
+                    android:gravity="center_vertical"
+                    android:letterSpacing="0.12"
+                    android:paddingStart="12dp"
+                    android:paddingEnd="12dp"
+                    android:text="ALLUMINIO ▾"
+                    android:textColor="?attr/titleColor"
+                    android:textSize="11sp" />
+            </FrameLayout>
 
             <LinearLayout style="@style/PanelBody">
 
@@ -276,28 +297,6 @@
                     </LinearLayout>
                 </HorizontalScrollView>
             </LinearLayout>
-        </LinearLayout>
-
-        <!-- ===== Interfaccia ===== -->
-        <TextView
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_gravity="center_horizontal"
-            android:letterSpacing="0.15"
-            android:text="INTERFACCIA"
-            android:textColor="?attr/mutedColor"
-            android:textSize="11sp" />
-
-        <LinearLayout
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="6dp"
-            android:layout_marginBottom="10dp"
-            android:orientation="horizontal">
-
-            <Button android:id="@+id/skinAlu" style="@style/ToggleKey" android:text="ALLUMINIO" />
-            <Button android:id="@+id/skinGrigio" style="@style/ToggleKey" android:text="GRIGIO" />
-            <Button android:id="@+id/skinChiaro" style="@style/ToggleKey" android:layout_marginEnd="0dp" android:text="CHIARO" />
         </LinearLayout>
 
         <!-- ===== Donazioni ===== -->
