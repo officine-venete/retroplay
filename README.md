@@ -1,6 +1,8 @@
 # RetroPlay
 
-Lettore musicale leggero in stile hi-fi anni '80/'90: pannelli in metallo spazzolato, tasti fisici con spie LED, display verdi e 7 stili di visualizzatore.
+Lettore musicale leggero in stile hi-fi anni '80/'90: tasti fisici con spie LED, display verdi e 7 stili di visualizzatore.
+
+Tre interfacce a scelta, sotto la playlist: **Alluminio** (spazzolato), **Grigio** (piatta e scura, stile Windows 95) e **Chiaro** (metallo chiarissimo).
 
 Tre versioni, stessa grafica:
 
@@ -48,4 +50,4 @@ RetroPlay è software libero sotto **licenza MIT** (vedi `LICENSE`): puoi usarlo
 Componenti di terze parti:
 - Font **Rubik** – SIL Open Font License 1.1 (`licenses/OFL-Rubik.txt`)
 - **Neutralinojs** (solo versione Windows) – licenza MIT
-- La texture metallica (`web/metal.jpg`, `app/src/main/res/drawable-xhdpi/metal.jpg`) è usata con licenza d'uso e **non** è coperta dalla licenza MIT: chi riusa il progetto deve sostituirla o procurarsi una licenza propria.
+- Le texture metalliche (`alu.jpg` e `metal.jpg`, in `web/` e in `app/src/main/res/drawable-xhdpi/`) sono usate con licenza d'uso e **non** sono coperte dalla licenza MIT: chi riusa il progetto deve sostituirle o procurarsi una licenza propria.

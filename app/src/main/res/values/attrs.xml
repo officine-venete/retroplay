@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Attributi dell'interfaccia: ogni tema (Alluminio, Grigio, Chiaro) li valorizza -->
+<resources>
+    <attr name="panelBg" format="reference" />
+    <attr name="keyBg" format="reference" />
+    <attr name="titleBg" format="reference" />
+    <attr name="titleDot" format="reference" />
+    <attr name="titleColor" format="color" />
+    <attr name="lcdBg" format="reference" />
+    <attr name="inkColor" format="color" />
+    <attr name="engraveColor" format="color" />
+    <attr name="rackColor" format="color" />
+    <attr name="mutedColor" format="color" />
+</resources>

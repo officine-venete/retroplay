@@ -16,4 +16,7 @@
     <color name="muted">#FF6B6E75</color>
     <color name="text">#FFD4D4DE</color>
     <color name="label">#FF6B6E75</color>
+    <color name="rack_grigio">#FF111118</color>
+    <color name="ink_grigio">#FFC9C9D6</color>
+    <color name="rack_chiaro">#FFCFD1D5</color>
 </resources>

@@ -5,17 +5,18 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
 <meta name="theme-color" content="#0d0e10">
 <title>RetroPlay</title>
+<script>try{var k=JSON.parse(localStorage.getItem('retroplay')||'{}').skin;if(k&&k!=='alluminio')document.documentElement.dataset.skin=k}catch(e){}</script>
 <meta name="claude:search" content="Lettore MP3 leggero in stile hi-fi anni '80/'90: pannelli in alluminio satinato, tasti fisici con spie LED e display verdi. Si aprono file audio dal dispositivo, si gestisce una playlist, si regola un equalizzatore a 5 bande e si guarda un analizzatore di spettro. Ricorda i classici lettori multimediali per desktop con skin retrò.">
 <link rel="manifest" href="manifest.json">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
-  /* Stile: hi-fi anni '80/'90 in alluminio satinato, tasti fisici, display verdi, barre blu notte */
+  /* Tre interfacce (data-skin su <html>): alluminio spazzolato (predefinita), grigio (prime versioni), chiaro (metallo chiarissimo) */
   :root{
     --rack:#17181b;
     --alu:#c9ccd1; --alu-hi:#eef0f3; --alu-lo:#8d9198; --alu-edge:#5b5f66;
-    --brushed:url(metal.jpg) center/cover;
+    --brushed:url(alu.jpg) center/700px; --keytex:url(alu.jpg) center/350px;
     --ink:#2b2e34; --engrave:rgba(255,255,255,.65);
     --bar:#0d0e10; --bar2:#3a3d42; --champ:#d9c79a;
     --lcd:#050806; --lcd-text:#2bf07a; --lcd-dim:#11602f;
@@ -80,7 +81,7 @@
   button{position:relative;font:inherit;color:var(--ink);cursor:pointer;border:0;border-radius:5px;
     min-width:44px;height:44px;padding:0 10px;font-size:12px;font-weight:500;letter-spacing:1px;
     text-shadow:0 1px 0 var(--engrave);
-    background:linear-gradient(180deg,rgba(255,255,255,.45) 0%,rgba(255,255,255,.12) 50%,rgba(0,0,0,.06) 100%),url(metal.jpg) center/600px;
+    background:linear-gradient(180deg,rgba(255,255,255,.45) 0%,rgba(255,255,255,.12) 50%,rgba(0,0,0,.06) 100%),var(--keytex);
     box-shadow:inset 0 1px 0 #fff,inset 0 -1px 0 rgba(0,0,0,.15),0 0 0 1px #4a4e55,0 4px 0 #6f737a,0 5px 6px rgba(0,0,0,.45);
     transform:translateY(0);transition:transform .05s,box-shadow .05s}
   button:active,button.pressed{transform:translateY(3px);
@@ -132,7 +133,29 @@
   .donate:active{transform:translateY(3px);box-shadow:inset 0 1px 0 #fff8e6,0 0 0 1px #5a4a26,0 1px 0 #7d6a3e,0 1px 2px rgba(0,0,0,.4)}
   .donate:focus-visible{outline:2px solid var(--champ);outline-offset:3px}
   .credit{font-size:11px;color:#6b6e75}
+  .skins{display:flex;gap:8px;align-items:center;flex-wrap:wrap;justify-content:center;margin-bottom:6px}
+  .skinlbl{width:100%;text-align:center;font-size:11px;letter-spacing:1.5px;color:#8a8d94}
   .hint{font-size:11px;color:#6b6e75;text-align:center;margin:2px 0 8px}
+
+  /* ===== Interfaccia CHIARO: metallo graffiato chiarissimo ===== */
+  html[data-skin=chiaro]{--brushed:url(metal.jpg) center/cover;--keytex:url(metal.jpg) center/600px;--rack:#cfd1d5}
+  html[data-skin=chiaro] .credit,html[data-skin=chiaro] .hint{color:#55585e}
+
+  /* ===== Interfaccia GRIGIO: piatta e scura come le prime versioni ===== */
+  html[data-skin=grigio]{--rack:#111118;--ink:#c9c9d6;--engrave:transparent;--sel:#0a2a4a}
+  html[data-skin=grigio] .win{background:#2b2b38;border-radius:0;border:2px solid;border-color:#55556a #12121a #12121a #55556a;box-shadow:none;padding:3px}
+  html[data-skin=grigio] .win::before,html[data-skin=grigio] .win::after{display:none}
+  html[data-skin=grigio] .title{background:#20202a;border-bottom:0;box-shadow:none;color:#e8b800}
+  html[data-skin=grigio] .title .dot{border-radius:0;background:#e8b800;box-shadow:none}
+  html[data-skin=grigio] .lcd{border-radius:0;box-shadow:none;border:2px solid;border-color:#12121a #55556a #55556a #12121a}
+  html[data-skin=grigio] button{background:#3c3c4c;border:2px solid;border-color:#6a6a80 #16161e #16161e #6a6a80;border-radius:0;box-shadow:none;color:#c9c9d6;text-shadow:none;transform:none}
+  html[data-skin=grigio] button:active,html[data-skin=grigio] button.pressed{background:#33333f;border-color:#16161e #6a6a80 #6a6a80 #16161e;box-shadow:none;transform:none}
+  html[data-skin=grigio] button svg{filter:none}
+  html[data-skin=grigio] input[type=range]::-webkit-slider-runnable-track{border-radius:0;background:#0c0c12;box-shadow:none;border:1px solid;border-color:#12121a #55556a #55556a #12121a}
+  html[data-skin=grigio] input[type=range]::-moz-range-track{border-radius:0;background:#0c0c12;box-shadow:none}
+  html[data-skin=grigio] input[type=range]::-webkit-slider-thumb{border-radius:0;background:#9a9ab0;box-shadow:none;border:2px solid;border-color:#d8d8e4 #3c3c4c #3c3c4c #d8d8e4}
+  html[data-skin=grigio] input[type=range]::-moz-range-thumb{border-radius:0;background:#9a9ab0;box-shadow:none}
+  html[data-skin=grigio] .donate{border-radius:0}
   @media (max-width:480px){body{padding:6px}.screen .time{font-size:52px}.win>.in{padding:10px 10px 14px}}
   @media (prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
@@ -203,6 +226,12 @@
   </div>
   <div class="hint">Trascina qui file o cartelle · Spazio = play/pausa · ←/→ = brano prec./succ.</div>
   <div class="foot">
+    <div class="skins" role="group" aria-label="Interfaccia">
+      <span class="skinlbl">INTERFACCIA</span>
+      <button class="toggle small" data-skin="alluminio">ALLUMINIO</button>
+      <button class="toggle small" data-skin="grigio">GRIGIO</button>
+      <button class="toggle small" data-skin="chiaro">CHIARO</button>
+    </div>
     <a class="donate" id="donate" href="https://www.paypal.com/paypalme/ManuelScapin" target="_blank" rel="noopener">
       <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor" aria-hidden="true"><path d="M12 21s-7.5-4.6-9.6-9.2C1 8.6 3 5 6.5 5c2 0 3.4 1.1 4.2 2.4h2.6C14.1 6.1 15.5 5 17.5 5 21 5 23 8.6 21.6 11.8 19.5 16.4 12 21 12 21z"/></svg>
       Donate
@@ -226,7 +255,7 @@
   let list = [];          // {name, url, size, dur}
   let cur = -1, sel = -1;
   let shuffle = false, repeat = 0; // 0 off, 1 tutti, 2 uno
-  let showRemaining = false, visMode = 0;
+  let showRemaining = false, visMode = 0, skin = 'alluminio';
   let ctx, src, filters = [], analyser, eqOn = false, gains = [0,0,0,0,0];
 
   // ---------- Audio graph (creato al primo gesto) ----------
@@ -284,13 +313,13 @@
   // ---------- Impostazioni salvate ----------
   function save(){
     try { localStorage.setItem('retroplay', JSON.stringify({
-      vol: audio.volume, eqOn, visMode, gains, shuffle, repeat,
+      vol: audio.volume, eqOn, visMode, skin, gains, shuffle, repeat,
       eqVis: !$('eqWin').hidden, plVis: !$('plWin').hidden })); } catch(e){}
   }
   function load(){
     try {
       const s = JSON.parse(localStorage.getItem('retroplay') || 'null'); if (!s) return;
-      audio.volume = s.vol ?? .8; if (s.visMode >= 0 && s.visMode < 7) visMode = s.visMode; $('vol').value = Math.round(audio.volume * 100);
+      audio.volume = s.vol ?? .8; if (s.skin) setSkin(s.skin, false); if (s.visMode >= 0 && s.visMode < 7) visMode = s.visMode; $('vol').value = Math.round(audio.volume * 100);
       (s.gains || []).forEach((v, i) => setGain(i, v));
       toggleEq(!!s.eqOn);
       shuffle = !!s.shuffle; repeat = s.repeat || 0; updateModes();
@@ -703,6 +732,18 @@
     });
     window.addEventListener('load', fit);
   }
+
+  // ---------- Interfaccia ----------
+  function setSkin(k, store = true){
+    if (!['alluminio', 'grigio', 'chiaro'].includes(k)) k = 'alluminio';
+    skin = k;
+    if (k === 'alluminio') delete document.documentElement.dataset.skin;
+    else document.documentElement.dataset.skin = k;
+    document.querySelectorAll('.skins [data-skin]').forEach(b => b.classList.toggle('on', b.dataset.skin === k));
+    if (store) save();
+  }
+  document.querySelectorAll('.skins [data-skin]').forEach(b => b.onclick = () => setSkin(b.dataset.skin));
+  setSkin('alluminio', false);
 
   load(); renderPl(); setState(); updateModes();
 })();

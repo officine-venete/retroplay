@@ -90,6 +90,13 @@ class MainActivity : Activity(), PlayerService.Listener {
     // ------------------------------------------------------------------ ciclo di vita
 
     override fun onCreate(savedInstanceState: Bundle?) {
+        // Interfaccia scelta: va applicata prima di creare la schermata
+        val skin = getSharedPreferences("ui", Context.MODE_PRIVATE).getString("skin", "alluminio")
+        setTheme(when (skin) {
+            "grigio" -> R.style.Theme_RetroPlay_Grigio
+            "chiaro" -> R.style.Theme_RetroPlay_Chiaro
+            else -> R.style.Theme_RetroPlay
+        })
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_main)
 
@@ -123,6 +130,7 @@ class MainActivity : Activity(), PlayerService.Listener {
         setPanel(plPanel, btnPl, prefs.getBoolean("pl_visible", true))
 
         bindControls()
+        bindSkins(skin ?: "alluminio")
         handleIntent(intent)
 
         if (Build.VERSION.SDK_INT >= 33 &&
@@ -251,6 +259,22 @@ class MainActivity : Activity(), PlayerService.Listener {
         findViewById<View>(R.id.eqBass).setOnClickListener { preset(intArrayOf(8, 5, 0, -1, -2)) }
         findViewById<View>(R.id.eqVoice).setOnClickListener { preset(intArrayOf(-3, -1, 4, 3, 0)) }
         findViewById<View>(R.id.eqTreble).setOnClickListener { preset(intArrayOf(-2, -1, 0, 4, 7)) }
+    }
+
+    private fun bindSkins(current: String) {
+        val keys = mapOf(
+            "alluminio" to findViewById<Button>(R.id.skinAlu),
+            "grigio" to findViewById<Button>(R.id.skinGrigio),
+            "chiaro" to findViewById<Button>(R.id.skinChiaro),
+        )
+        keys.forEach { (name, btn) ->
+            setToggle(btn, name == current)
+            btn.setOnClickListener {
+                if (name == current) return@setOnClickListener
+                getSharedPreferences("ui", Context.MODE_PRIVATE).edit().putString("skin", name).apply()
+                recreate()
+            }
+        }
     }
 
     private fun moveSelected(dir: Int) {
