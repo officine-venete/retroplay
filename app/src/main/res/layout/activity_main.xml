@@ -277,25 +277,20 @@
                     android:textSize="12sp"
                     android:textStyle="bold" />
 
-                <HorizontalScrollView
+                <!-- Tasti della playlist: tutti visibili su una riga, larghezze in proporzione -->
+                <LinearLayout
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="6dp"
-                    android:scrollbars="none">
+                    android:orientation="horizontal">
 
-                    <LinearLayout
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:orientation="horizontal">
-
-                        <Button android:id="@+id/plAdd" style="@style/Key" android:layout_width="wrap_content" android:layout_weight="0" android:paddingStart="12dp" android:paddingEnd="12dp" android:text="+ FILE" />
-                        <Button android:id="@+id/plDir" style="@style/Key" android:layout_width="wrap_content" android:layout_weight="0" android:paddingStart="12dp" android:paddingEnd="12dp" android:text="+ CART" />
-                        <Button android:id="@+id/plRem" style="@style/Key" android:layout_width="wrap_content" android:layout_weight="0" android:paddingStart="12dp" android:paddingEnd="12dp" android:text="− REM" />
-                        <Button android:id="@+id/plUp" style="@style/Key" android:layout_width="48dp" android:layout_weight="0" android:text="▲" />
-                        <Button android:id="@+id/plDown" style="@style/Key" android:layout_width="48dp" android:layout_weight="0" android:text="▼" />
-                        <Button android:id="@+id/plClear" style="@style/Key" android:layout_width="wrap_content" android:layout_weight="0" android:layout_marginEnd="0dp" android:paddingStart="12dp" android:paddingEnd="12dp" android:text="CLEAR" />
-                    </LinearLayout>
-                </HorizontalScrollView>
+                    <Button android:id="@+id/plAdd" style="@style/PlKey" android:layout_weight="1.25" android:text="+FILE" />
+                    <Button android:id="@+id/plDir" style="@style/PlKey" android:layout_weight="1.25" android:text="+CART" />
+                    <Button android:id="@+id/plRem" style="@style/PlKey" android:layout_weight="1.15" android:text="−REM" />
+                    <Button android:id="@+id/plUp" style="@style/PlKey" android:layout_weight="0.8" android:text="▲" />
+                    <Button android:id="@+id/plDown" style="@style/PlKey" android:layout_weight="0.8" android:text="▼" />
+                    <Button android:id="@+id/plClear" style="@style/PlKey" android:layout_weight="1.25" android:layout_marginEnd="0dp" android:text="CLEAR" />
+                </LinearLayout>
             </LinearLayout>
         </LinearLayout>
 

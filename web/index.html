@@ -121,7 +121,8 @@
   .pl .it.sel{background:var(--sel)}
   .pl .it.cur,.pl .it.cur .n,.pl .it.cur .d{color:#fff}
   .plbar{display:flex;gap:8px;margin-top:12px;flex-wrap:wrap;align-items:center}
-  .plbar .info2{margin-left:auto;font-family:"Courier New",monospace;font-weight:bold;color:var(--ink);font-size:13px;text-shadow:0 1px 0 var(--engrave)}
+  .plbar button{flex:1 1 0;min-width:0;padding:0 2px;letter-spacing:0}
+  .plbar .info2{flex-basis:100%;order:-1;text-align:right;font-family:"Courier New",monospace;font-weight:bold;color:var(--ink);font-size:13px;text-shadow:0 1px 0 var(--engrave)}
   .drop{outline:2px dashed var(--champ);outline-offset:-4px}
   input[type=file]{display:none}
   .foot{display:flex;flex-direction:column;align-items:center;gap:8px;margin:2px 0 16px}
@@ -244,9 +245,9 @@
     <div class="in">
     <div class="lcd pl" id="pl"></div>
     <div class="plbar">
-      <button class="small" id="plAdd">+ FILE</button>
-      <button class="small" id="plDir">+ CARTELLA</button>
-      <button class="small" id="plRem">− REM</button>
+      <button class="small" id="plAdd">+FILE</button>
+      <button class="small" id="plDir" title="Aggiungi una cartella">+CART</button>
+      <button class="small" id="plRem">−REM</button>
       <button class="small" id="plUp">▲</button>
       <button class="small" id="plDown">▼</button>
       <button class="small" id="plClear">CLEAR</button>
@@ -419,7 +420,7 @@
   function renderPl(){
     const pl = $('pl');
     if (!list.length){
-      pl.innerHTML = '<div class="empty">Playlist vuota<br>Tocca + FILE per scegliere dei brani<br>o + CARTELLA per aggiungerne una intera, sottocartelle comprese<br>Doppio tocco su un brano per riprodurlo</div>';
+      pl.innerHTML = '<div class="empty">Playlist vuota<br>Tocca +FILE per scegliere dei brani<br>o +CART per aggiungerne una intera, sottocartelle comprese<br>Doppio tocco su un brano per riprodurlo</div>';
     } else {
       pl.innerHTML = list.map((it, i) =>
         `<div class="it${i===cur?' cur':''}${i===sel?' sel':''}" data-i="${i}"><span class="n">${i+1}.</span><span class="t"></span><span class="d">${isFinite(it.dur)?fmt(it.dur):''}</span></div>`).join('');
