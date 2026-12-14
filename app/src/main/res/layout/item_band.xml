@@ -1,21 +1,21 @@
 <?xml version="1.0" encoding="utf-8"?>
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
-    android:layout_height="44dp"
+    android:layout_height="54dp"
     android:gravity="center_vertical"
     android:orientation="horizontal">
 
     <TextView
         android:id="@+id/hz"
         style="@style/Engraved"
-        android:layout_width="44dp"
+        android:layout_width="50dp"
         android:layout_height="wrap_content"
         android:gravity="end"
-        android:textSize="11sp" />
+        android:textSize="13sp" />
 
     <SeekBar
         android:id="@+id/bar"
-        style="@style/RetroSeek"
+        style="@style/RetroSeek.Eq"
         android:layout_width="0dp"
         android:layout_height="match_parent"
         android:layout_weight="1" />
@@ -23,9 +23,9 @@
     <TextView
         android:id="@+id/db"
         style="@style/Engraved"
-        android:layout_width="40dp"
+        android:layout_width="46dp"
         android:layout_height="wrap_content"
         android:fontFamily="monospace"
-        android:textSize="12sp"
+        android:textSize="14sp"
         android:textStyle="bold" />
 </LinearLayout>

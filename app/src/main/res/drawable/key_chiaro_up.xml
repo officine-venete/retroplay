@@ -2,7 +2,7 @@
 <layer-list xmlns:android="http://schemas.android.com/apk/res/android">
     <item android:top="4dp"><shape><corners android:radius="5dp" /><solid android:color="#FF6F737A" /></shape></item>
     <item android:top="0dp" android:bottom="4dp"><shape><corners android:radius="5dp" /><solid android:color="#FF4A4E55" /></shape></item>
-    <item android:left="1dp" android:top="1dp" android:right="1dp" android:bottom="5dp" android:drawable="@drawable/tex_chiaro" />
+    <item android:left="1dp" android:top="1dp" android:right="1dp" android:bottom="5dp" android:width="1dp" android:height="1dp" android:gravity="fill" android:drawable="@drawable/tex_chiaro" />
     <item android:left="1dp" android:top="1dp" android:right="1dp" android:bottom="5dp">
         <shape><corners android:radius="4dp" />
             <gradient android:angle="270" android:startColor="#80FFFFFF" android:centerColor="#1FFFFFFF" android:endColor="#14000000" /></shape></item>
