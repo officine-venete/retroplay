@@ -326,6 +326,7 @@ class MainActivity : Activity(), PlayerService.Listener {
         miniBar.animate().cancel()
         if (show) {
             miniBar.alpha = 0f
+            miniTime.text = time.text
             miniBar.visibility = View.VISIBLE
             miniBar.animate().alpha(1f).setDuration(150).start()
         } else {
@@ -549,7 +550,7 @@ class MainActivity : Activity(), PlayerService.Listener {
             val sec = pos / 1000
             "%02d:%02d".format(sec / 60, sec % 60)
         }
-        miniTime.text = time.text
+        if (miniBar.visibility == View.VISIBLE && miniTime.text.toString() != time.text.toString()) miniTime.text = time.text
         if (!userSeeking) seek.progress = if (dur > 0) (pos * 1000 / dur).toInt() else 0
     }
 

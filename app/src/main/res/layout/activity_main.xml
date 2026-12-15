@@ -381,11 +381,14 @@
                 android:textColor="@color/lcd_text"
                 android:textSize="13sp" />
 
+            <!-- larghezza fissa: aggiornare il tempo non deve rimisurare il titolo che scorre -->
             <TextView
                 android:id="@+id/miniTime"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
+                android:layout_width="64dp"
+                android:layout_height="match_parent"
                 android:layout_marginStart="10dp"
+                android:gravity="center_vertical|end"
+                android:maxLines="1"
                 android:fontFamily="monospace"
                 android:text="00:00"
                 android:textColor="@color/lcd_text"

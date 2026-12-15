@@ -11,8 +11,8 @@ android {
         applicationId = "com.retroplay.player"
         minSdk = 26
         targetSdk = 34
-        versionCode = 5
-        versionName = "1.4"
+        versionCode = 6
+        versionName = "1.5"
     }
 
     // Chiave di firma fissa: arriva dai Secrets di GitHub (variabili d'ambiente).
