@@ -15,6 +15,7 @@ import android.os.Bundle
 import android.os.Handler
 import android.os.IBinder
 import android.os.Looper
+import android.view.ContextThemeWrapper
 import android.view.Gravity
 import android.view.View
 import android.view.ViewGroup
@@ -269,7 +270,7 @@ class MainActivity : Activity(), PlayerService.Listener {
         val anchor = findViewById<TextView>(R.id.skinMenu)
         anchor.text = "${current.uppercase()} ▾"
         anchor.setOnClickListener {
-            val menu = PopupMenu(this, anchor, Gravity.END)
+            val menu = PopupMenu(ContextThemeWrapper(this, R.style.SkinPopup), anchor, Gravity.END)
             names.forEachIndexed { i, (_, label) -> menu.menu.add(0, i, i, label) }
             menu.menu.setGroupCheckable(0, true, true)
             menu.menu.getItem(names.indexOfFirst { it.first == current }.coerceAtLeast(0)).isChecked = true

@@ -49,6 +49,14 @@
         <item name="mutedColor">#FF55585E</item>
     </style>
 
+    <!-- Menu a tendina dell'interfaccia: sempre scuro con scritte chiare, in ogni tema -->
+    <style name="SkinPopup" parent="android:Theme.Material">
+        <item name="android:textColor">#FFF2F2F5</item>
+        <item name="android:textColorPrimary">#FFF2F2F5</item>
+        <item name="android:colorAccent">@color/champ</item>
+        <item name="android:fontFamily">@font/rubik</item>
+    </style>
+
     <!-- Pannello in alluminio -->
     <style name="Panel">
         <item name="android:layout_width">match_parent</item>

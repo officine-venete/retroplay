@@ -78,7 +78,8 @@ class SpectrumView(context: Context, attrs: AttributeSet?) : View(context, attrs
             val b = min(bins, max(a + 1, (bins * 0.85f * ((i + 1f) / BINS).pow(1.6f)).toInt()))
             var m = 0f
             for (k in a until b) m = max(m, hypot(fft[2 * k].toFloat(), fft[2 * k + 1].toFloat()))
-            target[i] = (20f * log10(m + 1f) / 45f).coerceIn(0f, 1f)
+            val v = (20f * log10(m + 1f) / 42f).coerceIn(0f, 1f)
+            target[i] = max(v, target[i] * 0.8f)
         }
         postInvalidateOnAnimation()
     }
@@ -105,8 +106,7 @@ class SpectrumView(context: Context, attrs: AttributeSet?) : View(context, attrs
         val h = height.toFloat()
         var moving = false
         for (i in 0 until BINS) {
-            level[i] += (target[i] - level[i]) * 0.35f
-            target[i] *= 0.93f
+            level[i] += (target[i] - level[i]) * 0.5f
             if (level[i] > 0.005f) moving = true
         }
         hue = (hue + 0.6f) % 360f
