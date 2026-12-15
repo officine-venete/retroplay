@@ -8,3 +8,6 @@ windows/dist/
 windows/out/
 windows/resources/index.html
 windows/resources/metal.jpg
+*.p12
+*.jks
+*.keystore
