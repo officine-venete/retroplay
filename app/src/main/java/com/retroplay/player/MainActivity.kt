@@ -50,6 +50,10 @@ class MainActivity : Activity(), PlayerService.Listener {
     private lateinit var btnPl: Button
     private lateinit var btnPlay: ImageButton
     private lateinit var playLed: View
+    private lateinit var miniBar: View
+    private lateinit var miniTitle: TextView
+    private lateinit var miniTime: TextView
+    private lateinit var miniLed: View
     private lateinit var eqPanel: View
     private lateinit var eqOn: Button
     private lateinit var eqBands: LinearLayout
@@ -116,6 +120,11 @@ class MainActivity : Activity(), PlayerService.Listener {
         btnPl = findViewById(R.id.btnPl)
         btnPlay = findViewById(R.id.btnPlay)
         playLed = findViewById(R.id.playLed)
+        miniBar = findViewById(R.id.miniBar)
+        miniTitle = findViewById(R.id.miniTitle)
+        miniTime = findViewById(R.id.miniTime)
+        miniLed = findViewById(R.id.miniLed)
+        miniTitle.isSelected = true
         eqPanel = findViewById(R.id.eqPanel)
         eqOn = findViewById(R.id.eqOn)
         eqBands = findViewById(R.id.eqBands)
@@ -133,6 +142,7 @@ class MainActivity : Activity(), PlayerService.Listener {
         setPanel(plPanel, btnPl, prefs.getBoolean("pl_visible", true))
 
         bindControls()
+        bindMiniBar()
         bindSkins(skin ?: "alluminio")
         handleIntent(intent)
 
@@ -283,6 +293,44 @@ class MainActivity : Activity(), PlayerService.Listener {
                 true
             }
             menu.show()
+        }
+    }
+
+    /** Barra compatta: compare quando i tasti principali escono in alto scorrendo. */
+    private fun bindMiniBar() {
+        findViewById<View>(R.id.miniPrev).setOnClickListener { svc?.previous() }
+        findViewById<View>(R.id.miniPlay).setOnClickListener {
+            val s = svc ?: return@setOnClickListener
+            if (s.playlist.isEmpty()) openFiles() else s.play()
+        }
+        findViewById<View>(R.id.miniPause).setOnClickListener { svc?.togglePause() }
+        findViewById<View>(R.id.miniStop).setOnClickListener { svc?.stop() }
+        findViewById<View>(R.id.miniNext).setOnClickListener { svc?.next() }
+
+        val scroll = findViewById<androidx.core.widget.NestedScrollView>(R.id.scroll)
+        val content = findViewById<View>(R.id.content)
+        val controls = findViewById<View>(R.id.mainControls)
+        scroll.setOnScrollChangeListener(androidx.core.widget.NestedScrollView.OnScrollChangeListener { _, _, y, _, _ ->
+            var top = 0
+            var v: View = controls
+            while (v !== content) {
+                top += v.top
+                v = v.parent as? View ?: break
+            }
+            showMiniBar(y > top + controls.height)
+        })
+    }
+
+    private fun showMiniBar(show: Boolean) {
+        val visible = miniBar.visibility == View.VISIBLE
+        if (show == visible) return
+        miniBar.animate().cancel()
+        if (show) {
+            miniBar.alpha = 0f
+            miniBar.visibility = View.VISIBLE
+            miniBar.animate().alpha(1f).setDuration(150).start()
+        } else {
+            miniBar.animate().alpha(0f).setDuration(120).withEndAction { miniBar.visibility = View.GONE }.start()
         }
     }
 
@@ -483,7 +531,9 @@ class MainActivity : Activity(), PlayerService.Listener {
             PlayerService.State.STOPPED -> "■ STOP"
         }
         status.setTextColor(getColor(if (s.state == PlayerService.State.STOPPED) R.color.lcd_dim else R.color.lcd_text))
-        playLed.setBackgroundResource(if (s.state == PlayerService.State.PLAYING) R.drawable.led_green else R.drawable.led_off)
+        val led = if (s.state == PlayerService.State.PLAYING) R.drawable.led_green else R.drawable.led_off
+        playLed.setBackgroundResource(led)
+        miniLed.setBackgroundResource(led)
         if (s.state != PlayerService.State.PLAYING) spectrum.silence()
 
         val t = s.playlist.getOrNull(s.current)
@@ -491,6 +541,7 @@ class MainActivity : Activity(), PlayerService.Listener {
         else "*** RetroPlay — aggiungi dei brani ***"
         if (newTitle != lastTitle) {
             title.text = newTitle
+            miniTitle.text = if (t != null) "${s.current + 1}. ${t.name}" else "RetroPlay"
             lastTitle = newTitle
         }
         tech.text = if (t != null && t.size > 0 && t.durationMs > 0)
@@ -516,6 +567,7 @@ class MainActivity : Activity(), PlayerService.Listener {
             val sec = pos / 1000
             "%02d:%02d".format(sec / 60, sec % 60)
         }
+        miniTime.text = time.text
         if (!userSeeking) seek.progress = if (dur > 0) (pos * 1000 / dur).toInt() else 0
     }
 
