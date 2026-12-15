@@ -16,6 +16,8 @@ import android.media.AudioManager
 import android.media.MediaMetadataRetriever
 import android.media.MediaPlayer
 import android.media.audiofx.Equalizer
+import android.media.audiofx.Visualizer
+import android.os.SystemClock
 import android.net.Uri
 import android.os.Binder
 import android.os.Handler
@@ -37,6 +39,12 @@ import kotlin.random.Random
 class PlayerService : Service() {
 
     enum class State { STOPPED, PLAYING, PAUSED }
+
+    /** Chi disegna lo spettro (la schermata). Uno solo alla volta. */
+    interface VisSink {
+        fun onFft(fft: ByteArray)
+        fun onWave(wave: ByteArray)
+    }
 
     interface Listener {
         fun onPlayerChanged()
@@ -165,6 +173,8 @@ class PlayerService : Service() {
         player?.release()
         player = null
         equalizer?.release()
+        main.removeCallbacks(visWatchdog)
+        releaseVisualizer()
         session.release()
         audioManager.abandonAudioFocusRequest(focusRequest)
         super.onDestroy()
@@ -443,6 +453,72 @@ class PlayerService : Service() {
             .putInt("repeat", repeat)
             .putFloat("volume", volume)
             .apply()
+    }
+
+    // ------------------------------------------------------------------ spettro
+    // Un solo Visualizer, tenuto dal servizio: sopravvive ai cambi di interfaccia
+    // della schermata ed è ricreato se smette di mandare dati.
+
+    private var visualizer: Visualizer? = null
+    private var visSink: VisSink? = null
+    private var lastVisData = 0L
+
+    private val visWatchdog = object : Runnable {
+        override fun run() {
+            if (visSink == null) return
+            if (state == State.PLAYING && SystemClock.uptimeMillis() - lastVisData > 2000) {
+                releaseVisualizer()
+                createVisualizer()
+            }
+            main.postDelayed(this, 1500)
+        }
+    }
+
+    fun attachVisualizer(sink: VisSink): Boolean {
+        visSink = sink
+        if (visualizer == null) createVisualizer()
+        try { visualizer?.setEnabled(true) } catch (_: Exception) {}
+        lastVisData = SystemClock.uptimeMillis()
+        main.removeCallbacks(visWatchdog)
+        main.postDelayed(visWatchdog, 1500)
+        return visualizer != null
+    }
+
+    fun detachVisualizer(sink: VisSink) {
+        if (visSink !== sink) return // un'altra schermata ha già preso il posto
+        visSink = null
+        main.removeCallbacks(visWatchdog)
+        try { visualizer?.setEnabled(false) } catch (_: Exception) {}
+    }
+
+    private fun createVisualizer() {
+        visualizer = try {
+            Visualizer(audioSessionId).apply {
+                setCaptureSize(Visualizer.getCaptureSizeRange()[1].coerceAtMost(512))
+                setDataCaptureListener(object : Visualizer.OnDataCaptureListener {
+                    override fun onWaveFormDataCapture(v: Visualizer?, w: ByteArray?, rate: Int) {
+                        if (w != null && state == State.PLAYING) visSink?.onWave(w)
+                    }
+                    override fun onFftDataCapture(v: Visualizer?, fft: ByteArray?, rate: Int) {
+                        if (fft == null) return
+                        lastVisData = SystemClock.uptimeMillis()
+                        if (state == State.PLAYING) visSink?.onFft(fft)
+                    }
+                }, Visualizer.getMaxCaptureRate() / 2, true, true)
+                if (visSink != null) setEnabled(true)
+            }
+        } catch (_: Exception) {
+            null
+        }
+    }
+
+    private fun releaseVisualizer() {
+        try {
+            visualizer?.setEnabled(false)
+            visualizer?.release()
+        } catch (_: Exception) {
+        }
+        visualizer = null
     }
 
     // ------------------------------------------------------------------ equalizzatore

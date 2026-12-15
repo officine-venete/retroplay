@@ -8,7 +8,6 @@ import android.content.Intent
 import android.content.ServiceConnection
 import android.content.pm.PackageManager
 import android.graphics.Color
-import android.media.audiofx.Visualizer
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
@@ -66,7 +65,6 @@ class MainActivity : Activity(), PlayerService.Listener {
     private var selected = -1
     private var showRemaining = false
     private var userSeeking = false
-    private var visualizer: Visualizer? = null
     private var lastTitle = ""
 
     private val conn = object : ServiceConnection {
@@ -486,40 +484,23 @@ class MainActivity : Activity(), PlayerService.Listener {
         if (requestCode == REQ_AUDIO) startVisualizer()
     }
 
+    /** Riceve i dati dello spettro dal servizio (che possiede l'unico Visualizer). */
+    private val visSink = object : PlayerService.VisSink {
+        override fun onFft(fft: ByteArray) = spectrum.setFft(fft)
+        override fun onWave(wave: ByteArray) = spectrum.setWave(wave)
+    }
+
     private fun startVisualizer() {
         val s = svc ?: return
-        if (visualizer != null) return
         if (ContextCompat.checkSelfPermission(this, Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
             spectrum.available = false
             return
         }
-        try {
-            visualizer = Visualizer(s.audioSessionId).apply {
-                setCaptureSize(Visualizer.getCaptureSizeRange()[1].coerceAtMost(512))
-                setDataCaptureListener(object : Visualizer.OnDataCaptureListener {
-                    override fun onWaveFormDataCapture(v: Visualizer?, w: ByteArray?, rate: Int) {
-                        if (w != null && svc?.state == PlayerService.State.PLAYING) spectrum.setWave(w)
-                    }
-                    override fun onFftDataCapture(v: Visualizer?, fft: ByteArray?, rate: Int) {
-                        if (fft != null && svc?.state == PlayerService.State.PLAYING) spectrum.setFft(fft)
-                    }
-                }, Visualizer.getMaxCaptureRate() / 2, true, true)
-                setEnabled(true)
-            }
-            spectrum.available = true
-        } catch (_: Exception) {
-            visualizer = null
-            spectrum.available = false
-        }
+        spectrum.available = s.attachVisualizer(visSink)
     }
 
     private fun stopVisualizer() {
-        try {
-            visualizer?.setEnabled(false)
-            visualizer?.release()
-        } catch (_: Exception) {
-        }
-        visualizer = null
+        svc?.detachVisualizer(visSink)
     }
 
     // ------------------------------------------------------------------ aggiornamento schermata
