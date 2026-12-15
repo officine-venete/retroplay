@@ -19,28 +19,22 @@ jobs:
       - name: Prepara la chiave di firma
         env:
           KS: ${{ secrets.RELEASE_KEYSTORE_BASE64 }}
+          PW: ${{ secrets.RELEASE_KEYSTORE_PASSWORD }}
+          KP: ${{ secrets.RELEASE_KEY_PASSWORD }}
+          AL: ${{ secrets.RELEASE_KEY_ALIAS }}
         run: |
+          # toglie spazi e "a capo" finiti per sbaglio nei segreti copiati
+          clean() { printf '%s' "$1" | tr -d '[:space:]'; }
+          echo "RELEASE_KEYSTORE_PASSWORD=$(clean "$PW")" >> "$GITHUB_ENV"
+          echo "RELEASE_KEY_PASSWORD=$(clean "$KP")" >> "$GITHUB_ENV"
+          echo "RELEASE_KEY_ALIAS=$(clean "$AL")" >> "$GITHUB_ENV"
           if [ -n "$KS" ]; then
             echo "$KS" | base64 -d > "$RUNNER_TEMP/release.p12"
             echo "RELEASE_KEYSTORE_FILE=$RUNNER_TEMP/release.p12" >> "$GITHUB_ENV"
           else
             echo "::warning::Segreto RELEASE_KEYSTORE_BASE64 mancante: APK firmato con chiave di debug"
           fi
-      - name: Controllo segreti (diagnostica)
-        env:
-          PW: ${{ secrets.RELEASE_KEYSTORE_PASSWORD }}
-          KP: ${{ secrets.RELEASE_KEY_PASSWORD }}
-          AL: ${{ secrets.RELEASE_KEY_ALIAS }}
-        run: |
-          [ -f "$RUNNER_TEMP/release.p12" ] && echo "hash chiave: $(sha256sum "$RUNNER_TEMP/release.p12" | cut -c1-16)  byte: $(stat -c%s "$RUNNER_TEMP/release.p12")"
-          echo "lunghezza password: ${#PW}  lunghezza key password: ${#KP}  lunghezza alias: ${#AL}"
-          [ "$PW" = "$KP" ] && echo "le due password coincidono" || echo "le due password sono DIVERSE"
-          echo "$PW" | grep -q '[[:space:]]' && echo "ATTENZIONE: la password contiene spazi" || true
       - name: Compila
-        env:
-          RELEASE_KEYSTORE_PASSWORD: ${{ secrets.RELEASE_KEYSTORE_PASSWORD }}
-          RELEASE_KEY_ALIAS: ${{ secrets.RELEASE_KEY_ALIAS }}
-          RELEASE_KEY_PASSWORD: ${{ secrets.RELEASE_KEY_PASSWORD }}
         run: gradle assembleRelease --no-daemon
       - uses: actions/upload-artifact@v4
         with:

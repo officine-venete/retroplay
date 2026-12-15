@@ -36,7 +36,15 @@ jobs:
       - name: Prepara la chiave di firma
         env:
           KS: ${{ secrets.RELEASE_KEYSTORE_BASE64 }}
+          PW: ${{ secrets.RELEASE_KEYSTORE_PASSWORD }}
+          KP: ${{ secrets.RELEASE_KEY_PASSWORD }}
+          AL: ${{ secrets.RELEASE_KEY_ALIAS }}
         run: |
+          # toglie spazi e "a capo" finiti per sbaglio nei segreti copiati
+          clean() { printf '%s' "$1" | tr -d '[:space:]'; }
+          echo "RELEASE_KEYSTORE_PASSWORD=$(clean "$PW")" >> "$GITHUB_ENV"
+          echo "RELEASE_KEY_PASSWORD=$(clean "$KP")" >> "$GITHUB_ENV"
+          echo "RELEASE_KEY_ALIAS=$(clean "$AL")" >> "$GITHUB_ENV"
           if [ -n "$KS" ]; then
             echo "$KS" | base64 -d > "$RUNNER_TEMP/release.p12"
             echo "RELEASE_KEYSTORE_FILE=$RUNNER_TEMP/release.p12" >> "$GITHUB_ENV"
@@ -44,10 +52,6 @@ jobs:
             echo "::error::Segreto RELEASE_KEYSTORE_BASE64 mancante: aggiungi la chiave di firma nei Secrets prima di pubblicare"; exit 1
           fi
       - name: Compila APK Android
-        env:
-          RELEASE_KEYSTORE_PASSWORD: ${{ secrets.RELEASE_KEYSTORE_PASSWORD }}
-          RELEASE_KEY_ALIAS: ${{ secrets.RELEASE_KEY_ALIAS }}
-          RELEASE_KEY_PASSWORD: ${{ secrets.RELEASE_KEY_PASSWORD }}
         run: gradle assembleRelease --no-daemon
 
       - name: Compila RetroPlay.exe per Windows
