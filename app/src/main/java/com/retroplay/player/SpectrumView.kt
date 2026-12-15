@@ -74,12 +74,13 @@ class SpectrumView(context: Context, attrs: AttributeSet?) : View(context, attrs
         val bins = fft.size / 2
         if (bins < 4) return
         for (i in 0 until BINS) {
-            val a = max(1, (bins * 0.85f * (i.toFloat() / BINS).pow(1.6f)).toInt())
-            val b = min(bins, max(a + 1, (bins * 0.85f * ((i + 1f) / BINS).pow(1.6f)).toInt()))
+            val a = max(1, (bins * (i.toFloat() / BINS).pow(1.8f)).toInt())
+            val b = min(bins, max(a + 1, (bins * ((i + 1f) / BINS).pow(1.8f)).toInt()))
             var m = 0f
             for (k in a until b) m = max(m, hypot(fft[2 * k].toFloat(), fft[2 * k + 1].toFloat()))
-            val v = (20f * log10(m + 1f) / 42f).coerceIn(0f, 1f)
+            val v = (20f * log10(m + 1f) / 45f).coerceIn(0f, 1f)
             target[i] = max(v, target[i] * 0.8f)
+            level[i] = target[i]
         }
         postInvalidateOnAnimation()
     }
@@ -91,12 +92,19 @@ class SpectrumView(context: Context, attrs: AttributeSet?) : View(context, attrs
 
     fun silence() {
         target.fill(0f)
+        level.fill(0f)
         wave = null
         postInvalidateOnAnimation()
     }
 
-    /** Valore della banda per uno stile con n barre. */
-    private fun band(i: Int, n: Int): Float = level[(i * BINS / n).coerceAtMost(BINS - 1)]
+    /** Valore della barra i su n: il massimo delle bande che raccoglie. */
+    private fun band(i: Int, n: Int): Float {
+        val a = i * BINS / n
+        val b = max(a + 1, (i + 1) * BINS / n).coerceAtMost(BINS)
+        var m = 0f
+        for (k in a until b) m = max(m, level[k])
+        return m
+    }
 
     private fun hsv(h: Float, s: Float = 1f, v: Float = 1f, a: Int = 255) =
         Color.HSVToColor(a, floatArrayOf(((h % 360f) + 360f) % 360f, s, v))
@@ -106,7 +114,7 @@ class SpectrumView(context: Context, attrs: AttributeSet?) : View(context, attrs
         val h = height.toFloat()
         var moving = false
         for (i in 0 until BINS) {
-            level[i] += (target[i] - level[i]) * 0.5f
+            level[i] = target[i]
             if (level[i] > 0.005f) moving = true
         }
         hue = (hue + 0.6f) % 360f
@@ -136,7 +144,7 @@ class SpectrumView(context: Context, attrs: AttributeSet?) : View(context, attrs
 
     // 0 · LED a blocchi, colori pieni
     private fun drawLed(c: Canvas, w: Float, h: Float) {
-        val n = 24
+        val n = 16
         val bw = w / n
         val seg = 4 * dp
         val gap = 2 * dp
@@ -154,7 +162,7 @@ class SpectrumView(context: Context, attrs: AttributeSet?) : View(context, attrs
                 }
                 c.drawRect(i * bw + 2 * dp, y, (i + 1) * bw - 2 * dp, y + seg, fill)
             }
-            peaks[i] = max(bh, peaks[i] - 0.8f * dp)
+            peaks[i] = max(bh, peaks[i] - 0.8f)
             if (peaks[i] > dp) {
                 fill.color = 0xFFD4D4DE.toInt()
                 c.drawRect(i * bw + 2 * dp, h - peaks[i] - 2 * dp, (i + 1) * bw - 2 * dp, h - peaks[i], fill)

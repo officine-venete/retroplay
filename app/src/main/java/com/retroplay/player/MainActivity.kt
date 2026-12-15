@@ -317,7 +317,8 @@ class MainActivity : Activity(), PlayerService.Listener {
                 top += v.top
                 v = v.parent as? View ?: break
             }
-            showMiniBar(y > top + controls.height)
+            // appena i tasti principali iniziano a uscire dallo schermo in alto
+            showMiniBar(y > top + controls.height / 4)
         })
     }
 
