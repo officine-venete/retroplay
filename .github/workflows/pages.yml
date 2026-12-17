@@ -24,8 +24,13 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: actions/configure-pages@v5
-      - uses: actions/upload-pages-artifact@v3
+      - id: upload
+        uses: actions/upload-pages-artifact@v3
+        # Se lo spazio per gli artifact è esaurito, il sito resta all'ultima versione pubblicata
+        continue-on-error: true
         with:
           path: web
+          retention-days: 7
       - id: deployment
+        if: steps.upload.outcome == 'success'
         uses: actions/deploy-pages@v4

@@ -37,6 +37,9 @@ jobs:
       - name: Compila
         run: gradle assembleRelease --no-daemon
       - uses: actions/upload-artifact@v4
+        # Se lo spazio per gli artifact è esaurito, la compilazione resta comunque valida
+        continue-on-error: true
         with:
           name: RetroPlay-apk
           path: app/build/outputs/apk/release/*.apk
+          retention-days: 7
