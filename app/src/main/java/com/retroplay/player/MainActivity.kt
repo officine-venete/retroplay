@@ -61,7 +61,6 @@ class MainActivity : Activity(), PlayerService.Listener {
     private lateinit var eqBands: LinearLayout
     private lateinit var plPanel: View
     private lateinit var radioPanel: View
-    private lateinit var btnRadio: Button
     private lateinit var radioList: ListView
     private lateinit var radioStatus: TextView
     private lateinit var radioEmpty: TextView
@@ -141,7 +140,6 @@ class MainActivity : Activity(), PlayerService.Listener {
         eqBands = findViewById(R.id.eqBands)
         plPanel = findViewById(R.id.plPanel)
         radioPanel = findViewById(R.id.radioPanel)
-        btnRadio = findViewById(R.id.btnRadio)
         radioList = findViewById(R.id.radioList)
         radioStatus = findViewById(R.id.radioStatus)
         radioEmpty = findViewById(R.id.radioEmpty)
@@ -160,7 +158,7 @@ class MainActivity : Activity(), PlayerService.Listener {
         val prefs = getSharedPreferences("ui", Context.MODE_PRIVATE)
         setPanel(eqPanel, btnEq, prefs.getBoolean("eq_visible", false))
         setPanel(plPanel, btnPl, prefs.getBoolean("pl_visible", true))
-        setPanel(radioPanel, btnRadio, prefs.getBoolean("radio_visible", false))
+        radioPanel.visibility = if (prefs.getBoolean("radio_visible", false)) View.VISIBLE else View.GONE
         if (radioPanel.visibility == View.VISIBLE) loadStations("")
 
         bindControls()
@@ -222,7 +220,7 @@ class MainActivity : Activity(), PlayerService.Listener {
         findViewById<View>(R.id.btnPause).setOnClickListener { svc?.togglePause() }
         findViewById<View>(R.id.btnStop).setOnClickListener { svc?.stop() }
         findViewById<View>(R.id.btnNext).setOnClickListener { svc?.next() }
-        findViewById<View>(R.id.btnOpen).setOnClickListener { openFiles() }
+        findViewById<View>(R.id.btnOpen).setOnClickListener { showSources(it) }
         findViewById<View>(R.id.btnDonate).setOnClickListener {
             try {
                 startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(DONATE_URL)))
@@ -236,10 +234,7 @@ class MainActivity : Activity(), PlayerService.Listener {
 
         btnEq.setOnClickListener { togglePanel(eqPanel, btnEq, "eq_visible") }
         btnPl.setOnClickListener { togglePanel(plPanel, btnPl, "pl_visible") }
-        btnRadio.setOnClickListener {
-            togglePanel(radioPanel, btnRadio, "radio_visible")
-            if (radioPanel.visibility == View.VISIBLE && !radioLoaded) loadStations("")
-        }
+        findViewById<View>(R.id.radioClose).setOnClickListener { showRadio(false) }
         findViewById<View>(R.id.radioSearch).setOnClickListener { loadStations(radioQuery.text.toString()) }
         radioQuery.setOnEditorActionListener { _, id, _ ->
             if (id == EditorInfo.IME_ACTION_SEARCH) { loadStations(radioQuery.text.toString()); true } else false
@@ -374,7 +369,34 @@ class MainActivity : Activity(), PlayerService.Listener {
         }
     }
 
-    // ------------------------------------------------------------------ web radio
+    // ------------------------------------------------------------------ sorgente e web radio
+
+    /** Tasto "sorgente" (⏏): come il selettore d'ingresso di un impianto hi-fi. */
+    private fun showSources(anchor: View) {
+        val menu = PopupMenu(ContextThemeWrapper(this, R.style.SkinPopup), anchor, Gravity.END)
+        menu.menu.add(0, 0, 0, "File")
+        menu.menu.add(0, 1, 1, "Cartella")
+        menu.menu.add(0, 2, 2, "Web radio")
+        menu.setOnMenuItemClickListener { item ->
+            when (item.itemId) {
+                0 -> openFiles()
+                1 -> openFolder()
+                2 -> showRadio(true)
+            }
+            true
+        }
+        menu.show()
+    }
+
+    private fun showRadio(show: Boolean) {
+        radioPanel.visibility = if (show) View.VISIBLE else View.GONE
+        getSharedPreferences("ui", Context.MODE_PRIVATE).edit().putBoolean("radio_visible", show).apply()
+        if (!show) { hideKeyboard(); return }
+        if (!radioLoaded) loadStations("")
+        // porta il pannello in vista
+        val scroll = findViewById<androidx.core.widget.NestedScrollView>(R.id.scroll)
+        scroll.post { scroll.smoothScrollTo(0, (radioPanel.top - (130 * resources.displayMetrics.density).toInt()).coerceAtLeast(0)) }
+    }
 
     private fun hideKeyboard() {
         val imm = getSystemService(Context.INPUT_METHOD_SERVICE) as InputMethodManager
