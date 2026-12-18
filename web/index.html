@@ -160,14 +160,7 @@
   html[data-skin=grigio] .skinlist button.on::before{background:#e8b800}
 
 
-  /* Menu sorgente (tasto ⏏) e pannello web radio */
-  .srcwrap{position:relative;flex:1;display:flex}
-  .srcwrap>button{flex:1;height:54px}
-  .srclist{position:absolute;right:0;top:62px;z-index:30;min-width:160px;padding:4px;display:flex;flex-direction:column;
-    background:#141518;border:1px solid var(--champ);box-shadow:0 8px 18px rgba(0,0,0,.6)}
-  .srclist[hidden]{display:none}
-  .controls .srclist button{all:unset;cursor:pointer;display:flex;align-items:center;height:42px;padding:0 14px;color:#d4d4de;font-size:14px}
-  .controls .srclist button:hover,.controls .srclist button:focus-visible{background:#2a2c31;color:#fff}
+  /* Pannello web radio */
   .title .titlebtn{all:unset;cursor:pointer;margin-left:auto;height:30px;padding:0 4px 0 10px;display:flex;align-items:center;
     color:inherit;font-size:11px;letter-spacing:1.5px;opacity:.85}
   .title .titlebtn:hover{opacity:1}
@@ -183,8 +176,6 @@
   .radiolist .st b{display:block;font-weight:normal;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   .radiolist .st small{display:block;color:var(--lcd-dim);font-size:11px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   .radionote{margin-top:8px;font-size:11px;color:#6b6e75}
-  html[data-skin=grigio] .srclist{border-color:#e8b800;border-radius:0}
-  html[data-skin=grigio] .controls .srclist button{background:none;border:0;color:#d4d4de}
 
   /* ===== Interfaccia CHIARO: metallo graffiato chiarissimo ===== */
   html[data-skin=chiaro]{--brushed:url(metal.jpg) center/cover;--keytex:url(metal.jpg) center/600px;--rack:#cfd1d5}
@@ -238,14 +229,7 @@
         <button id="btnPause" title="Pausa"><svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor"><path d="M6 5h4v14H6zM14 5h4v14h-4z"/></svg></button>
         <button id="btnStop" title="Stop"><svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor"><path d="M6 6h12v12H6z"/></svg></button>
         <button id="btnNext" title="Successivo"><svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor"><path d="M16 6h2v12h-2zM6 18l8.5-6L6 6z"/></svg></button>
-        <span class="srcwrap">
-          <button id="btnOpen" title="Sorgente: file, cartella o web radio" aria-haspopup="menu" aria-expanded="false"><svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor"><path d="M5 17h14v2H5zM12 5 5 15h14z"/></svg></button>
-          <span class="srclist" id="srcList" role="menu" hidden>
-            <button role="menuitem" data-src="file">File</button>
-            <button role="menuitem" data-src="dir">Cartella</button>
-            <button role="menuitem" data-src="radio">Web radio</button>
-          </span>
-        </span>
+        <button id="btnOpen" title="Apri file"><svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor"><path d="M5 17h14v2H5zM12 5 5 15h14z"/></svg></button>
       </div>
       <div class="controls opts">
         <div class="vol"><label for="vol">VOL</label><input type="range" id="vol" min="0" max="100" value="80"></div>
@@ -253,6 +237,7 @@
         <button class="toggle small on" id="btnPl">PL</button>
         <button class="toggle small" id="btnShuffle" title="Casuale">SHUF</button>
         <button class="toggle small" id="btnRepeat" title="Ripeti">REP</button>
+        <button class="toggle small" id="btnRadio" title="Web radio">RADIO</button>
       </div>
     </div>
   </div>
@@ -397,7 +382,7 @@
   function save(){
     try { localStorage.setItem('retroplay', JSON.stringify({
       vol: audio.volume, eqOn, visMode, skin, gains, shuffle, repeat,
-      eqVis: !$('eqWin').hidden, plVis: !$('plWin').hidden })); } catch(e){}
+      eqVis: !$('eqWin').hidden, plVis: !$('plWin').hidden, radioVis: !$('radioWin').hidden })); } catch(e){}
   }
   function load(){
     try {
@@ -408,6 +393,7 @@
       shuffle = !!s.shuffle; repeat = s.repeat || 0; updateModes();
       $('eqWin').hidden = !s.eqVis; $('btnEq').classList.toggle('on', !!s.eqVis);
       $('plWin').hidden = s.plVis === false; $('btnPl').classList.toggle('on', s.plVis !== false);
+      if (s.radioVis) showRadio(true, false);
     } catch(e){}
   }
 
@@ -841,17 +827,8 @@
 
 
   // ---------- Sorgente (⏏) e web radio ----------
-  const srcBtn = $('btnOpen'), srcList = $('srcList');
-  function openSrc(open){ srcList.hidden = !open; srcBtn.setAttribute('aria-expanded', open); }
-  srcBtn.onclick = e => { e.stopPropagation(); openSrc(srcList.hidden); };
-  srcList.querySelectorAll('[data-src]').forEach(b => b.onclick = e => {
-    e.stopPropagation(); openSrc(false);
-    if (b.dataset.src === 'file') $('file').click();
-    else if (b.dataset.src === 'dir') $('dir').click();
-    else showRadio(true);
-  });
-  document.addEventListener('click', () => openSrc(false));
-  document.addEventListener('keydown', e => { if (e.key === 'Escape') openSrc(false); });
+  $('btnOpen').onclick = () => $('file').click();
+  $('btnRadio').onclick = () => showRadio($('radioWin').hidden);
 
   const RB = ['all.api.radio-browser.info', 'de1.api.radio-browser.info', 'fi1.api.radio-browser.info', 'de2.api.radio-browser.info'];
   // su una pagina https il browser blocca le radio http: si cercano solo quelle https
@@ -927,11 +904,13 @@
   function loadRadios(){
     try { JSON.parse(localStorage.getItem('retroplay-radio') || '[]').forEach(r => list.push({ ...r, radio: true, dur: NaN })); } catch(e){}
   }
-  function showRadio(show){
+  function showRadio(show, store = true){
     $('radioWin').hidden = !show;
+    $('btnRadio').classList.toggle('on', show);
+    if (store) save();
     if (show){
       if (!radioLoaded) searchRadio('');
-      $('radioWin').scrollIntoView({ behavior: 'smooth', block: 'start' });
+      if (store) $('radioWin').scrollIntoView({ behavior: 'smooth', block: 'start' });
     }
   }
   $('radioClose').onclick = () => showRadio(false);

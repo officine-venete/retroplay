@@ -165,7 +165,7 @@
                     <ImageButton android:id="@+id/btnPause" style="@style/IconKey" android:contentDescription="Pausa" android:src="@drawable/ic_pause" />
                     <ImageButton android:id="@+id/btnStop" style="@style/IconKey" android:contentDescription="Stop" android:src="@drawable/ic_stop" />
                     <ImageButton android:id="@+id/btnNext" style="@style/IconKey" android:contentDescription="Successivo" android:src="@drawable/ic_next" />
-                    <ImageButton android:id="@+id/btnOpen" style="@style/IconKey" android:layout_marginEnd="0dp" android:contentDescription="Sorgente: file, cartella o web radio" android:src="@drawable/ic_eject" />
+                    <ImageButton android:id="@+id/btnOpen" style="@style/IconKey" android:layout_marginEnd="0dp" android:contentDescription="Apri file" android:src="@drawable/ic_eject" />
                 </LinearLayout>
 
                 <LinearLayout
@@ -204,7 +204,8 @@
                     <Button android:id="@+id/btnEq" style="@style/ToggleKey" android:text="EQ" />
                     <Button android:id="@+id/btnPl" style="@style/ToggleKey" android:text="PL" />
                     <Button android:id="@+id/btnShuffle" style="@style/ToggleKey" android:text="SHUF" />
-                    <Button android:id="@+id/btnRepeat" style="@style/ToggleKey" android:layout_marginEnd="0dp" android:text="REP" />
+                    <Button android:id="@+id/btnRepeat" style="@style/ToggleKey" android:text="REP" />
+                    <Button android:id="@+id/btnRadio" style="@style/ToggleKey" android:layout_marginEnd="0dp" android:text="RADIO" />
                 </LinearLayout>
             </LinearLayout>
         </LinearLayout>
