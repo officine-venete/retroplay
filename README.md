@@ -19,6 +19,7 @@ Tre versioni, stessa grafica:
 ## Funzioni
 - Play, pausa, stop, precedente/successivo, avanzamento, volume
 - Playlist: aggiungi singoli file o **cartelle intere con le sottocartelle** (ordinati per nome)
+- **Web radio**: dal tasto sorgente (⏏) cerchi tra migliaia di stazioni del catalogo gratuito [radio-browser.info](https://www.radio-browser.info) o incolli un link .m3u/.pls; equalizzatore e spettro funzionano anche sulla radio (sul web solo con le stazioni che lo consentono)
 - Equalizzatore con ON, RESET e preset BASSI, VOCE, ALTI
 - Visualizzatore a 7 stili: LED, Neon, Specchio, Onda, Montagne, Particelle, Spento (tocca per cambiare)
 - Shuffle e ripeti (no / tutta la playlist / un brano)

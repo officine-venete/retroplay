@@ -77,7 +77,7 @@
 
   /* Tasti fisici: corpo in alluminio, ombra sotto, si abbassano quando premuti */
   .controls{display:flex;gap:8px;align-items:center}
-  .controls.main button{flex:1;height:54px}
+  .controls.main>button{flex:1;height:54px}
   button{position:relative;font:inherit;color:var(--ink);cursor:pointer;border:0;border-radius:5px;
     min-width:44px;height:44px;padding:0 10px;font-size:12px;font-weight:500;letter-spacing:1px;
     text-shadow:0 1px 0 var(--engrave);
@@ -159,6 +159,33 @@
   html[data-skin=grigio] .skinlist button::before{border-color:#e8b800;border-radius:0}
   html[data-skin=grigio] .skinlist button.on::before{background:#e8b800}
 
+
+  /* Menu sorgente (tasto ⏏) e pannello web radio */
+  .srcwrap{position:relative;flex:1;display:flex}
+  .srcwrap>button{flex:1;height:54px}
+  .srclist{position:absolute;right:0;top:62px;z-index:30;min-width:160px;padding:4px;display:flex;flex-direction:column;
+    background:#141518;border:1px solid var(--champ);box-shadow:0 8px 18px rgba(0,0,0,.6)}
+  .srclist[hidden]{display:none}
+  .controls .srclist button{all:unset;cursor:pointer;display:flex;align-items:center;height:42px;padding:0 14px;color:#d4d4de;font-size:14px}
+  .controls .srclist button:hover,.controls .srclist button:focus-visible{background:#2a2c31;color:#fff}
+  .title .titlebtn{all:unset;cursor:pointer;margin-left:auto;height:30px;padding:0 4px 0 10px;display:flex;align-items:center;
+    color:inherit;font-size:11px;letter-spacing:1.5px;opacity:.85}
+  .title .titlebtn:hover{opacity:1}
+  .radiorow{display:flex;gap:8px;align-items:center}
+  .radiorow+.radiostatus,.radiolist+.radiorow{margin-top:10px}
+  .lcdin{flex:1;min-width:0;height:42px;padding:0 10px;font-size:15px;color:var(--lcd-text);outline:none}
+  .lcdin::placeholder{color:var(--lcd-dim)}
+  .lcdin:focus{box-shadow:inset 0 2px 6px rgba(0,0,0,.9),0 0 0 2px var(--champ)}
+  .radiostatus{margin-top:8px;font-size:12px;color:var(--ink);text-shadow:0 1px 0 var(--engrave)}
+  .radiolist{height:240px;margin-top:6px}
+  .radiolist .st{padding:8px 10px;cursor:pointer}
+  .radiolist .st:hover{background:var(--sel)}
+  .radiolist .st b{display:block;font-weight:normal;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .radiolist .st small{display:block;color:var(--lcd-dim);font-size:11px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .radionote{margin-top:8px;font-size:11px;color:#6b6e75}
+  html[data-skin=grigio] .srclist{border-color:#e8b800;border-radius:0}
+  html[data-skin=grigio] .controls .srclist button{background:none;border:0;color:#d4d4de}
+
   /* ===== Interfaccia CHIARO: metallo graffiato chiarissimo ===== */
   html[data-skin=chiaro]{--brushed:url(metal.jpg) center/cover;--keytex:url(metal.jpg) center/600px;--rack:#cfd1d5}
   html[data-skin=chiaro] .credit,html[data-skin=chiaro] .hint{color:#55585e}
@@ -211,7 +238,14 @@
         <button id="btnPause" title="Pausa"><svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor"><path d="M6 5h4v14H6zM14 5h4v14h-4z"/></svg></button>
         <button id="btnStop" title="Stop"><svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor"><path d="M6 6h12v12H6z"/></svg></button>
         <button id="btnNext" title="Successivo"><svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor"><path d="M16 6h2v12h-2zM6 18l8.5-6L6 6z"/></svg></button>
-        <button id="btnOpen" title="Apri file"><svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor"><path d="M5 17h14v2H5zM12 5 5 15h14z"/></svg></button>
+        <span class="srcwrap">
+          <button id="btnOpen" title="Sorgente: file, cartella o web radio" aria-haspopup="menu" aria-expanded="false"><svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor"><path d="M5 17h14v2H5zM12 5 5 15h14z"/></svg></button>
+          <span class="srclist" id="srcList" role="menu" hidden>
+            <button role="menuitem" data-src="file">File</button>
+            <button role="menuitem" data-src="dir">Cartella</button>
+            <button role="menuitem" data-src="radio">Web radio</button>
+          </span>
+        </span>
       </div>
       <div class="controls opts">
         <div class="vol"><label for="vol">VOL</label><input type="range" id="vol" min="0" max="100" value="80"></div>
@@ -240,6 +274,25 @@
   </div>
 
   <!-- Playlist -->
+  <div class="win" id="radioWin" hidden>
+    <div class="title"><span class="dot"></span>Web radio
+      <button class="titlebtn" id="radioClose" title="Chiudi">CHIUDI ✕</button>
+    </div>
+    <div class="in">
+      <form class="radiorow" id="radioForm">
+        <input class="lcd lcdin" id="radioQuery" type="search" placeholder="Nome o genere (es. jazz)" autocomplete="off" aria-label="Cerca una radio">
+        <button class="small" type="submit">CERCA</button>
+      </form>
+      <div class="radiostatus" id="radioStatus">Radio italiane più ascoltate</div>
+      <div class="lcd pl radiolist" id="radioList"></div>
+      <form class="radiorow" id="radioLinkForm">
+        <input class="lcd lcdin" id="radioUrl" type="url" placeholder="Incolla un link (.m3u, .pls o flusso)" autocomplete="off" aria-label="Link della radio">
+        <button class="small" type="submit">+ LINK</button>
+      </form>
+      <div class="radionote">Catalogo gratuito radio-browser.info · tocca una stazione per ascoltarla</div>
+    </div>
+  </div>
+
   <div class="win" id="plWin">
     <div class="title"><span class="dot"></span>Playlist</div>
     <div class="in">
@@ -267,12 +320,17 @@
 
 <input type="file" id="file" accept="audio/*,.mp3,.m4a,.ogg,.wav,.flac" multiple>
 <input type="file" id="dir" webkitdirectory directory multiple>
-<audio id="audio" preload="metadata"></audio>
+<audio id="audio" preload="metadata" crossorigin="anonymous"></audio>
+<audio id="audioAlt" preload="none"></audio>
 
 <script>
 (() => {
   const $ = id => document.getElementById(id);
-  const audio = $('audio');
+  // audioMain passa da equalizzatore e spettro; audioAlt serve solo per le radio
+  // che non lo consentono (mancano le intestazioni CORS): suonano, ma senza effetti.
+  const audioMain = $('audio'), audioAlt = $('audioAlt');
+  let audio = audioMain;
+  const on = (type, fn) => [audioMain, audioAlt].forEach(el => el.addEventListener(type, e => { if (e.target === audio) fn(e); }));
   const BANDS = [60, 250, 1000, 4000, 12000];
   const LABELS = ['60', '250', '1K', '4K', '12K'];
   const PRESETS = { bass:[8,5,0,-1,-2], voice:[-3,-1,4,3,0], treble:[-2,-1,0,4,7] };
@@ -289,7 +347,7 @@
     const AC = window.AudioContext || window.webkitAudioContext;
     if (!AC) return;
     ctx = new AC();
-    src = ctx.createMediaElementSource(audio);
+    src = ctx.createMediaElementSource(audioMain);
     filters = BANDS.map((f, i) => {
       const b = ctx.createBiquadFilter();
       b.type = i === 0 ? 'lowshelf' : i === BANDS.length - 1 ? 'highshelf' : 'peaking';
@@ -344,7 +402,7 @@
   function load(){
     try {
       const s = JSON.parse(localStorage.getItem('retroplay') || 'null'); if (!s) return;
-      audio.volume = s.vol ?? .8; if (s.skin) setSkin(s.skin, false); if (s.visMode >= 0 && s.visMode < 7) visMode = s.visMode; $('vol').value = Math.round(audio.volume * 100);
+      audioMain.volume = audioAlt.volume = s.vol ?? .8; if (s.skin) setSkin(s.skin, false); if (s.visMode >= 0 && s.visMode < 7) visMode = s.visMode; $('vol').value = Math.round(audio.volume * 100);
       (s.gains || []).forEach((v, i) => setGain(i, v));
       toggleEq(!!s.eqOn);
       shuffle = !!s.shuffle; repeat = s.repeat || 0; updateModes();
@@ -423,7 +481,7 @@
       pl.innerHTML = '<div class="empty">Playlist vuota<br>Tocca +FILE per scegliere dei brani<br>o +CART per aggiungerne una intera, sottocartelle comprese<br>Doppio tocco su un brano per riprodurlo</div>';
     } else {
       pl.innerHTML = list.map((it, i) =>
-        `<div class="it${i===cur?' cur':''}${i===sel?' sel':''}" data-i="${i}"><span class="n">${i+1}.</span><span class="t"></span><span class="d">${isFinite(it.dur)?fmt(it.dur):''}</span></div>`).join('');
+        `<div class="it${i===cur?' cur':''}${i===sel?' sel':''}" data-i="${i}"><span class="n">${i+1}.</span><span class="t"></span><span class="d">${it.radio?'LIVE':isFinite(it.dur)?fmt(it.dur):''}</span></div>`).join('');
       pl.querySelectorAll('.it .t').forEach((el, i) => el.textContent = list[i].name);
     }
     const tot = list.reduce((s, it) => s + (isFinite(it.dur) ? it.dur : 0), 0);
@@ -449,14 +507,15 @@
   $('plDown').onclick = () => move(1);
   $('plRem').onclick = () => {
     if (sel < 0) return;
-    URL.revokeObjectURL(list[sel].url); list.splice(sel, 1);
+    if (!list[sel].radio) URL.revokeObjectURL(list[sel].url);
+    list.splice(sel, 1); saveRadios();
     if (sel === cur){ stop(); cur = -1; setTitle(); }
     else if (sel < cur) cur--;
     if (sel >= list.length) sel = list.length - 1;
     renderPl();
   };
-  $('plClear').onclick = () => { stop(); list.forEach(it => URL.revokeObjectURL(it.url)); list = []; cur = sel = -1; setTitle(); renderPl(); };
-  $('plAdd').onclick = $('btnOpen').onclick = () => $('file').click();
+  $('plClear').onclick = () => { stop(); list.forEach(it => { if (!it.radio) URL.revokeObjectURL(it.url); }); list = []; cur = sel = -1; setTitle(); renderPl(); saveRadios(); };
+  $('plAdd').onclick = () => $('file').click();
   $('file').onchange = e => { ensureCtx(); addFiles(e.target.files); e.target.value = ''; };
   $('plDir').onclick = () => $('dir').click();
   $('dir').onchange = e => { ensureCtx(); addFiles(e.target.files); e.target.value = ''; };
@@ -468,15 +527,37 @@
   document.addEventListener('drop', async e => { ensureCtx(); const p = filesFromDrop(e.dataTransfer); addFiles(await p); });
 
   // ---------- Riproduzione ----------
+  // Sceglie l'elemento audio giusto e carica la sorgente del brano o della radio
+  function load_(it){
+    const target = it.radio && it.noCors ? audioAlt : audioMain;
+    if (target !== audio){ audio.pause(); audio.removeAttribute('src'); audio.load(); audio = target; }
+    audio.src = it.url;
+  }
   function play(i){
     if (!list.length) { $('file').click(); return; }
     ensureCtx();
-    if (i !== undefined && i !== cur){ cur = i; audio.src = list[i].url; }
-    else if (cur === -1){ cur = 0; audio.src = list[0].url; }
+    if (i !== undefined && i !== cur){ cur = i; load_(list[i]); }
+    else if (cur === -1){ cur = 0; load_(list[0]); }
+    else if (!audio.getAttribute('src')) load_(list[cur]);   // radio fermata: si riconnette
     audio.play().catch(() => {});
     sel = cur; setTitle(); renderPl(); updateMedia();
   }
-  function stop(){ audio.pause(); try { audio.currentTime = 0; } catch(e){} setState(); }
+  function stop(){
+    audio.pause();
+    if (list[cur]?.radio){ audio.removeAttribute('src'); audio.load(); }   // una radio non si riavvolge
+    else { try { audio.currentTime = 0; } catch(e){} }
+    setState();
+  }
+  // Se una radio rifiuta il passaggio dall'equalizzatore, la si riprova senza effetti
+  audioMain.addEventListener('error', () => {
+    const it = list[cur];
+    if (audio !== audioMain || !it || !it.radio || it.noCors || !audioMain.getAttribute('src')) return;
+    it.noCors = true; load_(it); audio.play().catch(() => {});
+    flash('Radio senza EQ e spettro: lo stream non lo consente');
+  });
+  audioAlt.addEventListener('error', () => {
+    if (audio === audioAlt && audioAlt.getAttribute('src')) flash('Radio non raggiungibile');
+  });
   function nextIndex(dir){
     if (!list.length) return -1;
     if (shuffle && list.length > 1){
@@ -489,17 +570,17 @@
   }
   function next(){ const j = nextIndex(1); if (j >= 0) play(j); }
   function prev(){
-    if (audio.currentTime > 3){ audio.currentTime = 0; return; }
+    if (audio.currentTime > 3 && !list[cur]?.radio){ audio.currentTime = 0; return; }
     const j = nextIndex(-1); if (j >= 0) play(j);
   }
-  audio.addEventListener('ended', () => {
+  on('ended', () => {
     if (repeat === 2){ audio.currentTime = 0; audio.play(); return; }
     const j = nextIndex(1);
     if (j >= 0) play(j); else { stop(); }
   });
 
-  $('btnPlay').onclick = () => { if (audio.src && audio.paused && cur >= 0) { ensureCtx(); audio.play(); } else play(); };
-  $('btnPause').onclick = () => { if (!audio.src) return; audio.paused ? audio.play() : audio.pause(); };
+  $('btnPlay').onclick = () => { if (audio.getAttribute('src') && audio.paused && cur >= 0) { ensureCtx(); audio.play(); } else play(); };
+  $('btnPause').onclick = () => { if (!audio.getAttribute('src')) return; audio.paused ? audio.play() : audio.pause(); };
   $('btnStop').onclick = stop;
   $('btnNext').onclick = next;
   $('btnPrev').onclick = prev;
@@ -513,7 +594,7 @@
     $('btnRepeat').title = ['Ripeti: no', 'Ripeti: tutti', 'Ripeti: uno'][repeat];
   }
 
-  $('vol').oninput = e => { audio.volume = e.target.value / 100; save(); };
+  $('vol').oninput = e => { audioMain.volume = audioAlt.volume = e.target.value / 100; save(); };
   let seeking = false;
   $('seek').addEventListener('input', () => { seeking = true; });
   $('seek').addEventListener('change', e => {
@@ -525,23 +606,23 @@
 
   function setState(){
     const s = $('state');
-    if (!audio.src || (audio.paused && audio.currentTime === 0)) { s.textContent = '■ STOP'; s.classList.remove('on'); }
+    if (!audio.getAttribute('src') || (audio.paused && audio.currentTime === 0)) { s.textContent = '■ STOP'; s.classList.remove('on'); }
     else if (audio.paused) { s.textContent = 'II PAUSA'; s.classList.add('on'); }
     else { s.textContent = '► PLAY'; s.classList.add('on'); }
     $('btnPlay').classList.toggle('pressed', !audio.paused);
   }
-  ['play','pause','emptied'].forEach(t => audio.addEventListener(t, () => { setState(); updateMedia(); }));
+  ['play','pause','emptied'].forEach(t => on(t, () => { setState(); updateMedia(); }));
 
   function tick(){
     const t = audio.currentTime || 0, d = audio.duration;
     $('time').textContent = (showRemaining && isFinite(d)) ? '-' + fmt(d - t).padStart(4, '0') : fmt(t).padStart(5, '0');
     if (!seeking) $('seek').value = isFinite(d) && d > 0 ? t / d * 1000 : 0;
   }
-  audio.addEventListener('timeupdate', tick);
-  audio.addEventListener('loadedmetadata', () => {
+  on('timeupdate', tick);
+  on('loadedmetadata', () => {
     const it = list[cur]; if (!it) return;
-    it.dur = audio.duration;
-    const kbps = it.size && isFinite(audio.duration) ? Math.round(it.size * 8 / audio.duration / 1000) : '---';
+    if (!it.radio) it.dur = audio.duration;
+    const kbps = it.radio ? (it.kbps > 0 ? it.kbps : 'LIVE') : it.size && isFinite(audio.duration) ? Math.round(it.size * 8 / audio.duration / 1000) : '---';
     $('kbps').textContent = kbps;
     $('khz').textContent = ctx ? Math.round(ctx.sampleRate / 1000) : '44';
     setTitle(); renderPl(); tick();
@@ -552,7 +633,7 @@
   function setTitle(){
     if (Date.now() < flashUntil) return;
     const it = list[cur];
-    const txt = it ? `${cur + 1}. ${it.name} (${fmt(it.dur)})` : 'RetroPlay — aggiungi dei brani';
+    const txt = it ? `${cur + 1}. ${it.name} (${it.radio ? 'RADIO IN DIRETTA' : fmt(it.dur)})` : 'RetroPlay — aggiungi dei brani';
     $('mtext').textContent = `*** ${txt} ***   `;
     mpos = 0; document.title = it ? `${it.name} — RetroPlay` : 'RetroPlay';
   }
@@ -757,6 +838,104 @@
     });
     window.addEventListener('load', fit);
   }
+
+
+  // ---------- Sorgente (⏏) e web radio ----------
+  const srcBtn = $('btnOpen'), srcList = $('srcList');
+  function openSrc(open){ srcList.hidden = !open; srcBtn.setAttribute('aria-expanded', open); }
+  srcBtn.onclick = e => { e.stopPropagation(); openSrc(srcList.hidden); };
+  srcList.querySelectorAll('[data-src]').forEach(b => b.onclick = e => {
+    e.stopPropagation(); openSrc(false);
+    if (b.dataset.src === 'file') $('file').click();
+    else if (b.dataset.src === 'dir') $('dir').click();
+    else showRadio(true);
+  });
+  document.addEventListener('click', () => openSrc(false));
+  document.addEventListener('keydown', e => { if (e.key === 'Escape') openSrc(false); });
+
+  const RB = ['all.api.radio-browser.info', 'de1.api.radio-browser.info', 'fi1.api.radio-browser.info', 'de2.api.radio-browser.info'];
+  // su una pagina https il browser blocca le radio http: si cercano solo quelle https
+  const httpsOnly = location.protocol === 'https:';
+  let radioLoaded = false, stations = [];
+  async function rbFetch(params){
+    let err;
+    for (const host of RB){
+      try {
+        const r = await fetch(`https://${host}/json/stations/search?limit=60&hidebroken=true&order=clickcount&reverse=true${httpsOnly ? '&is_https=true' : ''}&${params}`);
+        if (r.ok) return await r.json();
+        err = new Error('HTTP ' + r.status);
+      } catch(e){ err = e; }
+    }
+    throw err;
+  }
+  async function searchRadio(q){
+    q = (q || '').trim(); radioLoaded = true;
+    const st = $('radioStatus'), box = $('radioList');
+    st.textContent = 'Cerco…'; box.innerHTML = '<div class="empty">Cerco le stazioni…</div>';
+    try {
+      let data = await rbFetch(q ? 'name=' + encodeURIComponent(q) : 'countrycode=IT');
+      if (!data.length && q) data = await rbFetch('tag=' + encodeURIComponent(q.toLowerCase()));
+      const seen = new Set();
+      stations = data.map(o => ({ name: (o.name || '').trim(), url: o.url_resolved || o.url, country: o.countrycode || '',
+        codec: (o.codec || '').toLowerCase(), kbps: o.bitrate || 0, tags: (o.tags || '').split(',').slice(0, 3).map(t => t.trim()).filter(Boolean).join(', ') }))
+        .filter(o => o.name && o.url && !seen.has(o.url) && seen.add(o.url));
+      st.textContent = !stations.length ? 'Nessuna stazione trovata' : q ? `${stations.length} stazioni per "${q}"` : `Radio italiane più ascoltate · ${stations.length}`;
+      if (!stations.length){ box.innerHTML = '<div class="empty">Nessuna stazione trovata.<br>Prova con un altro nome o un genere.</div>'; return; }
+      box.innerHTML = stations.map((o, i) => `<div class="st" data-i="${i}" role="button" tabindex="0"><b></b><small></small></div>`).join('');
+      box.querySelectorAll('.st').forEach((el, i) => {
+        const o = stations[i];
+        el.querySelector('b').textContent = o.name;
+        el.querySelector('small').textContent = [o.country, o.codec, o.kbps ? o.kbps + ' kbps' : '', o.tags].filter(Boolean).join(' · ');
+      });
+    } catch(e){
+      radioLoaded = false;
+      st.textContent = 'Catalogo non raggiungibile';
+      box.innerHTML = '<div class="empty">Controlla la connessione a internet e riprova.</div>';
+    }
+  }
+  $('radioList').addEventListener('click', e => {
+    const el = e.target.closest('.st'); if (!el) return;
+    const o = stations[+el.dataset.i]; if (o) addRadio(o.name, o.url, o.kbps);
+  });
+  $('radioList').addEventListener('keydown', e => { if (e.key === 'Enter') e.target.closest('.st')?.click(); });
+  $('radioForm').onsubmit = e => { e.preventDefault(); $('radioQuery').blur(); searchRadio($('radioQuery').value); };
+  $('radioLinkForm').onsubmit = async e => {
+    e.preventDefault();
+    const link = $('radioUrl').value.trim();
+    if (!/^https?:\/\//i.test(link)){ flash('Il link deve iniziare con http:// o https://'); return; }
+    let url = link;
+    if (/\.(m3u|pls)(\?|$)/i.test(link)){
+      try {
+        const txt = await (await fetch(link)).text();
+        const line = txt.split(/\r?\n/).map(l => l.trim()).map(l => /^file\d*=/i.test(l) ? l.replace(/^file\d*=/i, '') : l).find(l => /^https?:\/\//i.test(l));
+        if (!line) throw new Error();
+        url = line;
+      } catch(err){ flash('Non riesco a leggere la playlist: incolla il link diretto dello stream'); return; }
+    }
+    let name = 'Radio'; try { name = new URL(link).hostname.replace(/^www\./, ''); } catch(err){}
+    addRadio(name, url, 0); $('radioUrl').value = '';
+  };
+  function addRadio(name, url, kbps){
+    ensureCtx();
+    list.push({ name, url, kbps, radio: true, dur: NaN });
+    saveRadios(); renderPl(); play(list.length - 1);
+  }
+  // Le radio restano in playlist tra una visita e l'altra (i file locali no: il browser non lo permette)
+  function saveRadios(){
+    try { localStorage.setItem('retroplay-radio', JSON.stringify(list.filter(it => it.radio).map(({ name, url, kbps }) => ({ name, url, kbps })))); } catch(e){}
+  }
+  function loadRadios(){
+    try { JSON.parse(localStorage.getItem('retroplay-radio') || '[]').forEach(r => list.push({ ...r, radio: true, dur: NaN })); } catch(e){}
+  }
+  function showRadio(show){
+    $('radioWin').hidden = !show;
+    if (show){
+      if (!radioLoaded) searchRadio('');
+      $('radioWin').scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+  }
+  $('radioClose').onclick = () => showRadio(false);
+  loadRadios();
 
   // ---------- Interfaccia ----------
   function setSkin(k, store = true){
