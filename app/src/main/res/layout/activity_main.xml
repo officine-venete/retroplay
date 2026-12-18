@@ -204,7 +204,8 @@
                     <Button android:id="@+id/btnEq" style="@style/ToggleKey" android:text="EQ" />
                     <Button android:id="@+id/btnPl" style="@style/ToggleKey" android:text="PL" />
                     <Button android:id="@+id/btnShuffle" style="@style/ToggleKey" android:text="SHUF" />
-                    <Button android:id="@+id/btnRepeat" style="@style/ToggleKey" android:layout_marginEnd="0dp" android:text="REP" />
+                    <Button android:id="@+id/btnRepeat" style="@style/ToggleKey" android:text="REP" />
+                    <Button android:id="@+id/btnRadio" style="@style/ToggleKey" android:layout_marginEnd="0dp" android:text="RADIO" />
                 </LinearLayout>
             </LinearLayout>
         </LinearLayout>
@@ -238,6 +239,100 @@
                     android:layout_height="wrap_content"
                     android:layout_marginTop="14dp"
                     android:orientation="vertical" />
+            </LinearLayout>
+        </LinearLayout>
+
+        <!-- ===== Web radio ===== -->
+        <LinearLayout
+            android:id="@+id/radioPanel"
+            style="@style/Panel"
+            android:visibility="gone">
+
+            <TextView style="@style/PanelTitle" android:text="WEB RADIO" />
+
+            <LinearLayout style="@style/PanelBody">
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:baselineAligned="false"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal">
+
+                    <EditText
+                        android:id="@+id/radioQuery"
+                        style="@style/LcdInput"
+                        android:layout_width="0dp"
+                        android:layout_weight="1"
+                        android:hint="Nome o genere (es. jazz)"
+                        android:imeOptions="actionSearch"
+                        android:inputType="text" />
+
+                    <Button android:id="@+id/radioSearch" style="@style/Key" android:layout_width="wrap_content" android:layout_weight="0" android:layout_marginStart="6dp" android:layout_marginEnd="0dp" android:paddingStart="14dp" android:paddingEnd="14dp" android:text="CERCA" />
+                </LinearLayout>
+
+                <TextView
+                    android:id="@+id/radioStatus"
+                    style="@style/Engraved"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="6dp"
+                    android:text="Radio italiane più ascoltate"
+                    android:textSize="12sp" />
+
+                <FrameLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="260dp"
+                    android:layout_marginTop="6dp"
+                    android:background="?attr/lcdBg"
+                    android:padding="3dp">
+
+                    <ListView
+                        android:id="@+id/radioList"
+                        android:layout_width="match_parent"
+                        android:layout_height="match_parent"
+                        android:divider="@null"
+                        android:listSelector="@android:color/transparent"
+                        android:nestedScrollingEnabled="true" />
+
+                    <TextView
+                        android:id="@+id/radioEmpty"
+                        android:layout_width="match_parent"
+                        android:layout_height="match_parent"
+                        android:gravity="center"
+                        android:padding="12dp"
+                        android:text="Cerco le stazioni…"
+                        android:textColor="@color/lcd_dim"
+                        android:textSize="13sp" />
+                </FrameLayout>
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="10dp"
+                    android:baselineAligned="false"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal">
+
+                    <EditText
+                        android:id="@+id/radioUrl"
+                        style="@style/LcdInput"
+                        android:layout_width="0dp"
+                        android:layout_weight="1"
+                        android:hint="Incolla un link (.m3u, .pls o flusso)"
+                        android:imeOptions="actionDone"
+                        android:inputType="textUri" />
+
+                    <Button android:id="@+id/radioAddUrl" style="@style/Key" android:layout_width="wrap_content" android:layout_weight="0" android:layout_marginStart="6dp" android:layout_marginEnd="0dp" android:paddingStart="14dp" android:paddingEnd="14dp" android:text="+ LINK" />
+                </LinearLayout>
+
+                <TextView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="6dp"
+                    android:text="Catalogo gratuito radio-browser.info · tocca una stazione per ascoltarla"
+                    android:textColor="?attr/mutedColor"
+                    android:textSize="11sp" />
             </LinearLayout>
         </LinearLayout>
 

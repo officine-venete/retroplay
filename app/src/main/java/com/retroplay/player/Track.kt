@@ -10,7 +10,12 @@ data class Track(
     val name: String,
     val size: Long = -1,
     var durationMs: Long = -1,
-)
+    /** Bitrate dichiarato (solo per le web radio), -1 se sconosciuto. */
+    val kbps: Int = -1,
+) {
+    /** true per le web radio e gli altri flussi in diretta da internet. */
+    val isStream: Boolean get() = uri.scheme == "http" || uri.scheme == "https"
+}
 
 /** Salva la playlist nelle preferenze, così resta tra un avvio e l'altro. */
 object PlaylistStore {
@@ -25,6 +30,7 @@ object PlaylistStore {
                 put("n", it.name)
                 put("s", it.size)
                 put("d", it.durationMs)
+                put("k", it.kbps)
             })
         }
         ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putString(KEY, arr.toString()).apply()
@@ -37,7 +43,7 @@ object PlaylistStore {
             val arr = JSONArray(raw)
             for (i in 0 until arr.length()) {
                 val o = arr.getJSONObject(i)
-                out.add(Track(Uri.parse(o.getString("u")), o.getString("n"), o.optLong("s", -1), o.optLong("d", -1)))
+                out.add(Track(Uri.parse(o.getString("u")), o.getString("n"), o.optLong("s", -1), o.optLong("d", -1), o.optInt("k", -1)))
             }
         } catch (_: Exception) {
         }

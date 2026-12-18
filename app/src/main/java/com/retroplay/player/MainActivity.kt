@@ -17,10 +17,13 @@ import android.os.Looper
 import android.view.ContextThemeWrapper
 import android.view.Gravity
 import android.view.View
+import android.view.inputmethod.InputMethodManager
+import android.view.inputmethod.EditorInfo
 import android.view.ViewGroup
 import android.widget.BaseAdapter
 import android.widget.Button
 import android.widget.ImageButton
+import android.widget.EditText
 import android.widget.LinearLayout
 import android.widget.ListView
 import android.widget.PopupMenu
@@ -57,6 +60,16 @@ class MainActivity : Activity(), PlayerService.Listener {
     private lateinit var eqOn: Button
     private lateinit var eqBands: LinearLayout
     private lateinit var plPanel: View
+    private lateinit var radioPanel: View
+    private lateinit var btnRadio: Button
+    private lateinit var radioList: ListView
+    private lateinit var radioStatus: TextView
+    private lateinit var radioEmpty: TextView
+    private lateinit var radioQuery: EditText
+    private lateinit var radioUrl: EditText
+    private val stations = ArrayList<Station>()
+    private val stationAdapter = StationAdapter()
+    private var radioLoaded = false
     private lateinit var plInfo: TextView
     private lateinit var listView: ListView
 
@@ -127,6 +140,15 @@ class MainActivity : Activity(), PlayerService.Listener {
         eqOn = findViewById(R.id.eqOn)
         eqBands = findViewById(R.id.eqBands)
         plPanel = findViewById(R.id.plPanel)
+        radioPanel = findViewById(R.id.radioPanel)
+        btnRadio = findViewById(R.id.btnRadio)
+        radioList = findViewById(R.id.radioList)
+        radioStatus = findViewById(R.id.radioStatus)
+        radioEmpty = findViewById(R.id.radioEmpty)
+        radioQuery = findViewById(R.id.radioQuery)
+        radioUrl = findViewById(R.id.radioUrl)
+        radioList.adapter = stationAdapter
+        radioList.emptyView = radioEmpty
         plInfo = findViewById(R.id.plInfo)
         listView = findViewById(R.id.playlist)
 
@@ -138,6 +160,8 @@ class MainActivity : Activity(), PlayerService.Listener {
         val prefs = getSharedPreferences("ui", Context.MODE_PRIVATE)
         setPanel(eqPanel, btnEq, prefs.getBoolean("eq_visible", false))
         setPanel(plPanel, btnPl, prefs.getBoolean("pl_visible", true))
+        setPanel(radioPanel, btnRadio, prefs.getBoolean("radio_visible", false))
+        if (radioPanel.visibility == View.VISIBLE) loadStations("")
 
         bindControls()
         bindMiniBar()
@@ -212,6 +236,22 @@ class MainActivity : Activity(), PlayerService.Listener {
 
         btnEq.setOnClickListener { togglePanel(eqPanel, btnEq, "eq_visible") }
         btnPl.setOnClickListener { togglePanel(plPanel, btnPl, "pl_visible") }
+        btnRadio.setOnClickListener {
+            togglePanel(radioPanel, btnRadio, "radio_visible")
+            if (radioPanel.visibility == View.VISIBLE && !radioLoaded) loadStations("")
+        }
+        findViewById<View>(R.id.radioSearch).setOnClickListener { loadStations(radioQuery.text.toString()) }
+        radioQuery.setOnEditorActionListener { _, id, _ ->
+            if (id == EditorInfo.IME_ACTION_SEARCH) { loadStations(radioQuery.text.toString()); true } else false
+        }
+        findViewById<View>(R.id.radioAddUrl).setOnClickListener { addRadioLink() }
+        radioUrl.setOnEditorActionListener { _, id, _ ->
+            if (id == EditorInfo.IME_ACTION_DONE) { addRadioLink(); true } else false
+        }
+        radioList.setOnItemClickListener { _, _, pos, _ ->
+            val st = stations.getOrNull(pos) ?: return@setOnItemClickListener
+            playRadio(st.name, st.url, st.kbps)
+        }
 
         findViewById<View>(R.id.clock).setOnClickListener {
             showRemaining = !showRemaining
@@ -331,6 +371,82 @@ class MainActivity : Activity(), PlayerService.Listener {
             miniBar.animate().alpha(1f).setDuration(150).start()
         } else {
             miniBar.animate().alpha(0f).setDuration(120).withEndAction { miniBar.visibility = View.GONE }.start()
+        }
+    }
+
+    // ------------------------------------------------------------------ web radio
+
+    private fun hideKeyboard() {
+        val imm = getSystemService(Context.INPUT_METHOD_SERVICE) as InputMethodManager
+        imm.hideSoftInputFromWindow(radioQuery.windowToken, 0)
+        radioQuery.clearFocus(); radioUrl.clearFocus()
+    }
+
+    /** Cerca nel catalogo Radio Browser (testo vuoto = radio italiane più ascoltate). */
+    private fun loadStations(query: String) {
+        hideKeyboard()
+        radioLoaded = true
+        radioStatus.text = "Cerco…"
+        stations.clear(); stationAdapter.notifyDataSetChanged()
+        radioEmpty.text = "Cerco le stazioni…"
+        Thread {
+            val result = try { Result.success(RadioApi.search(query)) } catch (e: Exception) { Result.failure(e) }
+            ui.post {
+                if (isFinishing || isDestroyed) return@post
+                result.onSuccess { list ->
+                    stations.clear(); stations.addAll(list)
+                    stationAdapter.notifyDataSetChanged()
+                    radioStatus.text = when {
+                        list.isEmpty() -> "Nessuna stazione trovata"
+                        query.isBlank() -> "Radio italiane più ascoltate · ${list.size}"
+                        else -> "${list.size} stazioni per \"${query.trim()}\""
+                    }
+                    radioEmpty.text = "Nessuna stazione trovata.\nProva con un altro nome o un genere."
+                }.onFailure {
+                    radioStatus.text = "Catalogo non raggiungibile"
+                    radioEmpty.text = "Controlla la connessione a internet e riprova."
+                    radioLoaded = false
+                }
+            }
+        }.start()
+    }
+
+    private fun addRadioLink() {
+        val link = radioUrl.text.toString().trim()
+        if (!link.startsWith("http://", true) && !link.startsWith("https://", true)) {
+            toast("Il link deve iniziare con http:// o https://")
+            return
+        }
+        val name = Uri.parse(link).host?.removePrefix("www.") ?: "Radio"
+        playRadio(name, link, -1)
+        radioUrl.setText("")
+    }
+
+    /** Risolve eventuali playlist .m3u/.pls, poi aggiunge la radio e la fa partire. */
+    private fun playRadio(name: String, link: String, kbps: Int) {
+        hideKeyboard()
+        toast("Mi collego a $name…")
+        Thread {
+            val url = try { Result.success(RadioApi.resolve(link)) } catch (e: Exception) { Result.failure(e) }
+            ui.post {
+                url.onSuccess { svc?.addStream(name, it, kbps) }
+                    .onFailure { toast("Link non valido o radio non raggiungibile") }
+            }
+        }.start()
+    }
+
+    inner class StationAdapter : BaseAdapter() {
+        override fun getCount() = stations.size
+        override fun getItem(position: Int): Any = stations[position]
+        override fun getItemId(position: Int) = position.toLong()
+        override fun getView(position: Int, convertView: View?, parent: ViewGroup): View {
+            val v = convertView ?: layoutInflater.inflate(R.layout.item_station, parent, false)
+            val st = stations[position]
+            v.findViewById<TextView>(R.id.stName).text = st.name
+            v.findViewById<TextView>(R.id.stInfo).text = listOf(
+                st.country, st.codec.lowercase(), if (st.kbps > 0) "${st.kbps} kbps" else "", st.tags
+            ).filter { it.isNotBlank() }.joinToString(" · ")
+            return v
         }
     }
 
@@ -520,14 +636,17 @@ class MainActivity : Activity(), PlayerService.Listener {
         if (s.state != PlayerService.State.PLAYING) spectrum.silence()
 
         val t = s.playlist.getOrNull(s.current)
-        val newTitle = if (t != null) "*** ${s.current + 1}. ${t.name} (${formatTime(t.durationMs)}) ***"
+        val newTitle = if (t != null && t.isStream) "*** ${s.current + 1}. ${t.name} (RADIO IN DIRETTA) ***"
+        else if (t != null) "*** ${s.current + 1}. ${t.name} (${formatTime(t.durationMs)}) ***"
         else "*** RetroPlay — aggiungi dei brani ***"
         if (newTitle != lastTitle) {
             title.text = newTitle
             miniTitle.text = if (t != null) "${s.current + 1}. ${t.name}" else "RetroPlay"
             lastTitle = newTitle
         }
-        tech.text = if (t != null && t.size > 0 && t.durationMs > 0)
+        tech.text = if (t != null && t.isStream)
+            "RADIO · " + (if (t.kbps > 0) "${t.kbps} kbps" else "LIVE")
+        else if (t != null && t.size > 0 && t.durationMs > 0)
             "${t.size * 8 / t.durationMs} kbps" else "--- kbps"
 
         setToggle(btnShuffle, s.shuffle)
@@ -573,7 +692,7 @@ class MainActivity : Activity(), PlayerService.Listener {
             v.findViewById<TextView>(R.id.num).apply { text = "${position + 1}."; setTextColor(dim) }
             v.findViewById<TextView>(R.id.name).apply { text = t.name; setTextColor(main) }
             v.findViewById<TextView>(R.id.dur).apply {
-                text = if (t.durationMs > 0) formatTime(t.durationMs) else ""
+                text = if (t.isStream) "LIVE" else if (t.durationMs > 0) formatTime(t.durationMs) else ""
                 setTextColor(dim)
             }
             v.setBackgroundColor(if (position == selected) getColor(R.color.sel) else Color.TRANSPARENT)

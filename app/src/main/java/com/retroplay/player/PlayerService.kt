@@ -244,10 +244,19 @@ class PlayerService : Service() {
         val start = playlist.size
         playlist.addAll(tracks)
         PlaylistStore.save(this, playlist)
-        loadDurations(tracks)
+        loadDurations(tracks.filter { !it.isStream })
         notifyChanged()
         if (state == State.STOPPED && current == -1) playIndex(start)
         return tracks.size
+    }
+
+    /** Aggiunge una web radio in fondo alla playlist e la fa partire. */
+    fun addStream(name: String, url: String, kbps: Int) {
+        val t = Track(Uri.parse(url), name, -1, -1, kbps)
+        playlist.add(t)
+        PlaylistStore.save(this, playlist)
+        notifyChanged()
+        playIndex(playlist.size - 1)
     }
 
     private fun cleanName(n: String) = n.substringBeforeLast('.').replace('_', ' ')
@@ -306,7 +315,11 @@ class PlayerService : Service() {
 
     val position: Long get() = if (prepared) (player?.currentPosition ?: 0).toLong() else 0L
     val duration: Long
-        get() = if (prepared) (player?.duration ?: 0).toLong() else playlist.getOrNull(current)?.durationMs ?: 0L
+        get() {
+            val t = playlist.getOrNull(current)
+            if (t?.isStream == true) return 0L // in diretta: nessuna durata
+            return if (prepared) (player?.duration ?: 0).toLong() else t?.durationMs ?: 0L
+        }
 
     fun playIndex(i: Int) {
         if (i !in playlist.indices) return
@@ -324,7 +337,7 @@ class PlayerService : Service() {
             mp.setOnPreparedListener {
                 prepared = true
                 errorsInARow = 0
-                track.durationMs = it.duration.toLong()
+                if (!track.isStream) track.durationMs = it.duration.toLong()
                 startPlayback()
             }
             mp.setOnCompletionListener { onCompletion() }
@@ -367,6 +380,12 @@ class PlayerService : Service() {
     }
 
     fun stop() {
+        if (playlist.getOrNull(current)?.isStream == true) {
+            // una radio non si "riavvolge": si chiude e alla ripartenza si riconnette in diretta
+            releasePlayer()
+            setState(State.STOPPED)
+            return
+        }
         if (prepared) {
             player?.pause()
             player?.seekTo(0)
@@ -375,6 +394,7 @@ class PlayerService : Service() {
     }
 
     fun seekTo(ms: Long) {
+        if (playlist.getOrNull(current)?.isStream == true) return
         if (prepared) player?.seekTo(ms.toInt())
         updateSession()
     }
@@ -385,7 +405,7 @@ class PlayerService : Service() {
     }
 
     fun previous() {
-        if (position > 3000) {
+        if (position > 3000 && playlist.getOrNull(current)?.isStream != true) {
             seekTo(0); return
         }
         val j = nextIndex(-1)

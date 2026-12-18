@@ -148,6 +148,20 @@
         <item name="android:layout_marginEnd">6dp</item>
     </style>
 
+    <!-- Campo di testo che sembra un piccolo display -->
+    <style name="LcdInput">
+        <item name="android:layout_height">44dp</item>
+        <item name="android:background">?attr/lcdBg</item>
+        <item name="android:paddingStart">10dp</item>
+        <item name="android:paddingEnd">10dp</item>
+        <item name="android:fontFamily">monospace</item>
+        <item name="android:textColor">@color/lcd_text</item>
+        <item name="android:textColorHint">@color/lcd_dim</item>
+        <item name="android:textSize">14sp</item>
+        <item name="android:singleLine">true</item>
+        <item name="android:textCursorDrawable">@null</item>
+    </style>
+
     <style name="Engraved">
         <item name="android:textColor">?attr/inkColor</item>
         <item name="android:fontFamily">@font/rubik_medium</item>
