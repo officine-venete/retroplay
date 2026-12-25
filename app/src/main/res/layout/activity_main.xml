@@ -291,13 +291,40 @@
                     <Button android:id="@+id/radioSearch" style="@style/Key" android:layout_width="wrap_content" android:layout_weight="0" android:layout_marginStart="6dp" android:layout_marginEnd="0dp" android:paddingStart="14dp" android:paddingEnd="14dp" android:text="CERCA" />
                 </LinearLayout>
 
+                <!-- Generi a tasti (riempiti dal codice), Preferite e Top come primi -->
+                <HorizontalScrollView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="10dp"
+                    android:scrollbars="none">
+
+                    <LinearLayout
+                        android:id="@+id/radioGenres"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:baselineAligned="false"
+                        android:orientation="horizontal"
+                        android:paddingBottom="4dp" />
+                </HorizontalScrollView>
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="6dp"
+                    android:baselineAligned="false"
+                    android:orientation="horizontal">
+
+                    <Button android:id="@+id/radioCountry" style="@style/PlKey" android:layout_height="40dp" android:text="PAESE: MONDO ▾" />
+                    <Button android:id="@+id/radioOrder" style="@style/PlKey" android:layout_height="40dp" android:layout_marginEnd="0dp" android:text="PIÙ VOTATE ▾" />
+                </LinearLayout>
+
                 <TextView
                     android:id="@+id/radioStatus"
                     style="@style/Engraved"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="6dp"
-                    android:text="Radio italiane più ascoltate"
+                    android:text="Le più votate al mondo"
                     android:textSize="12sp" />
 
                 <FrameLayout
@@ -350,7 +377,7 @@
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="6dp"
-                    android:text="Catalogo gratuito radio-browser.info · tocca una stazione per ascoltarla"
+                    android:text="Catalogo gratuito radio-browser.info · tocca una stazione per ascoltarla, ☆ per salvarla tra le preferite"
                     android:textColor="?attr/mutedColor"
                     android:textSize="11sp" />
             </LinearLayout>

@@ -70,6 +70,12 @@ class MainActivity : Activity(), PlayerService.Listener {
     private val stations = ArrayList<Station>()
     private val stationAdapter = StationAdapter()
     private var radioLoaded = false
+    private val favorites = ArrayList<Station>()
+    /** Cosa mostra il pannello: "top", "fav", "tag:<genere>" o "name:<testo>". */
+    private var radioMode = "top"
+    private var radioCountry = ""
+    private var radioOrder = "votes"
+    private val genreKeys = HashMap<String, Button>()
     private lateinit var plInfo: TextView
     private lateinit var listView: ListView
 
@@ -161,7 +167,13 @@ class MainActivity : Activity(), PlayerService.Listener {
         setPanel(eqPanel, btnEq, prefs.getBoolean("eq_visible", false))
         setPanel(plPanel, btnPl, prefs.getBoolean("pl_visible", true))
         setPanel(radioPanel, btnRadio, prefs.getBoolean("radio_visible", false))
-        if (radioPanel.visibility == View.VISIBLE) loadStations("")
+        radioCountry = prefs.getString("radio_country", "") ?: ""
+        radioOrder = prefs.getString("radio_order", "votes") ?: "votes"
+        radioMode = prefs.getString("radio_mode", "top") ?: "top"
+        if (radioMode.startsWith("name:")) radioMode = "top"
+        favorites.addAll(FavoriteStore.load(this))
+        buildRadioFilters()
+        if (radioPanel.visibility == View.VISIBLE) loadStations()
 
         bindControls()
         bindMiniBar()
@@ -238,9 +250,9 @@ class MainActivity : Activity(), PlayerService.Listener {
         btnPl.setOnClickListener { togglePanel(plPanel, btnPl, "pl_visible") }
         btnRadio.setOnClickListener { showRadio(radioPanel.visibility != View.VISIBLE) }
         findViewById<View>(R.id.radioClose).setOnClickListener { showRadio(false) }
-        findViewById<View>(R.id.radioSearch).setOnClickListener { loadStations(radioQuery.text.toString()) }
+        findViewById<View>(R.id.radioSearch).setOnClickListener { searchName() }
         radioQuery.setOnEditorActionListener { _, id, _ ->
-            if (id == EditorInfo.IME_ACTION_SEARCH) { loadStations(radioQuery.text.toString()); true } else false
+            if (id == EditorInfo.IME_ACTION_SEARCH) { searchName(); true } else false
         }
         findViewById<View>(R.id.radioAddUrl).setOnClickListener { addRadioLink() }
         radioUrl.setOnEditorActionListener { _, id, _ ->
@@ -378,7 +390,7 @@ class MainActivity : Activity(), PlayerService.Listener {
         setPanel(radioPanel, btnRadio, show)
         getSharedPreferences("ui", Context.MODE_PRIVATE).edit().putBoolean("radio_visible", show).apply()
         if (!show) { hideKeyboard(); return }
-        if (!radioLoaded) loadStations("")
+        if (!radioLoaded) loadStations()
         // porta il pannello in vista
         val scroll = findViewById<androidx.core.widget.NestedScrollView>(R.id.scroll)
         scroll.post { scroll.smoothScrollTo(0, (radioPanel.top - (130 * resources.displayMetrics.density).toInt()).coerceAtLeast(0)) }
@@ -390,26 +402,123 @@ class MainActivity : Activity(), PlayerService.Listener {
         radioQuery.clearFocus(); radioUrl.clearFocus()
     }
 
-    /** Cerca nel catalogo Radio Browser (testo vuoto = radio italiane più ascoltate). */
-    private fun loadStations(query: String) {
+    private fun dp(v: Int) = (v * resources.displayMetrics.density).toInt()
+
+    /** Crea i tasti dei generi e collega i menu Paese e Ordine. */
+    private fun buildRadioFilters() {
+        val row = findViewById<LinearLayout>(R.id.radioGenres)
+        val keys = listOf("fav" to "★ PREFERITE", "top" to "TOP") +
+            RadioApi.GENRES.map { (label, tag) -> "tag:$tag" to label.uppercase() }
+        keys.forEach { (mode, label) ->
+            val b = Button(this, null, 0, R.style.PlKey)
+            b.text = label
+            b.setPadding(dp(12), dp(1), dp(12), dp(5))
+            b.layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, dp(40)).apply { marginEnd = dp(4) }
+            b.compoundDrawablePadding = dp(6)
+            b.setOnClickListener { setRadioMode(mode) }
+            row.addView(b)
+            genreKeys[mode] = b
+        }
+        markRadioMode()
+
+        val country = findViewById<Button>(R.id.radioCountry)
+        val order = findViewById<Button>(R.id.radioOrder)
+        fun labels() {
+            val c = RadioApi.COUNTRIES.firstOrNull { it.second == radioCountry }?.first ?: radioCountry
+            country.text = "PAESE: ${c.uppercase()} ▾"
+            order.text = "${(RadioApi.ORDERS.firstOrNull { it.second == radioOrder }?.first ?: "Più votate").uppercase()} ▾"
+        }
+        labels()
+        country.setOnClickListener {
+            pickFrom(country, RadioApi.COUNTRIES, radioCountry) {
+                radioCountry = it; labels(); saveRadioPrefs(); loadStations()
+            }
+        }
+        order.setOnClickListener {
+            pickFrom(order, RadioApi.ORDERS, radioOrder) {
+                radioOrder = it; labels(); saveRadioPrefs(); loadStations()
+            }
+        }
+    }
+
+    private fun pickFrom(anchor: View, items: List<Pair<String, String>>, current: String, onPick: (String) -> Unit) {
+        val menu = PopupMenu(ContextThemeWrapper(this, R.style.SkinPopup), anchor, Gravity.START)
+        items.forEachIndexed { i, (label, _) -> menu.menu.add(0, i, i, label) }
+        menu.menu.setGroupCheckable(0, true, true)
+        items.indexOfFirst { it.second == current }.takeIf { it >= 0 }?.let { menu.menu.getItem(it).isChecked = true }
+        menu.setOnMenuItemClickListener { onPick(items[it.itemId].second); true }
+        menu.show()
+    }
+
+    private fun saveRadioPrefs() {
+        getSharedPreferences("ui", Context.MODE_PRIVATE).edit()
+            .putString("radio_country", radioCountry).putString("radio_order", radioOrder)
+            .putString("radio_mode", radioMode).apply()
+    }
+
+    private fun setRadioMode(mode: String) {
+        radioMode = mode
+        markRadioMode()
+        saveRadioPrefs()
+        loadStations()
+    }
+
+    /** Accende la spia sul tasto del genere scelto. */
+    private fun markRadioMode() {
+        genreKeys.forEach { (mode, b) ->
+            val on = mode == radioMode
+            b.setCompoundDrawablesWithIntrinsicBounds(if (on) getDrawable(R.drawable.led_on) else null, null, null, null)
+        }
+    }
+
+    private fun searchName() {
+        val q = radioQuery.text.toString().trim()
+        radioMode = if (q.isEmpty()) "top" else "name:$q"
+        markRadioMode()
+        loadStations()
+    }
+
+    private fun countryLabel(): String =
+        if (radioCountry.isEmpty()) "nel mondo"
+        else "in " + (RadioApi.COUNTRIES.firstOrNull { it.second == radioCountry }?.first ?: radioCountry)
+
+    /** Carica le stazioni secondo genere/ricerca, paese e ordine scelti. */
+    private fun loadStations() {
         hideKeyboard()
         radioLoaded = true
-        radioStatus.text = "Cerco…"
         stations.clear(); stationAdapter.notifyDataSetChanged()
+        val mode = radioMode
+        if (mode == "fav") {
+            stations.addAll(favorites); stationAdapter.notifyDataSetChanged()
+            radioStatus.text = "Le tue preferite · ${favorites.size}"
+            radioEmpty.text = "Nessuna preferita.\nTocca ☆ accanto a una stazione per salvarla qui."
+            return
+        }
+        radioStatus.text = "Cerco…"
         radioEmpty.text = "Cerco le stazioni…"
+        val orderLabel = (RadioApi.ORDERS.firstOrNull { it.second == radioOrder }?.first ?: "").lowercase()
         Thread {
-            val result = try { Result.success(RadioApi.search(query)) } catch (e: Exception) { Result.failure(e) }
+            val result = try {
+                Result.success(when {
+                    mode.startsWith("tag:") -> RadioApi.search(tag = mode.substring(4), country = radioCountry, order = radioOrder)
+                    mode.startsWith("name:") -> RadioApi.search(name = mode.substring(5), country = radioCountry, order = radioOrder)
+                    else -> RadioApi.search(country = radioCountry, order = radioOrder)
+                })
+            } catch (e: Exception) { Result.failure(e) }
             ui.post {
-                if (isFinishing || isDestroyed) return@post
+                if (isFinishing || isDestroyed || mode != radioMode) return@post
                 result.onSuccess { list ->
                     stations.clear(); stations.addAll(list)
                     stationAdapter.notifyDataSetChanged()
-                    radioStatus.text = when {
-                        list.isEmpty() -> "Nessuna stazione trovata"
-                        query.isBlank() -> "Radio italiane più ascoltate · ${list.size}"
-                        else -> "${list.size} stazioni per \"${query.trim()}\""
+                    radioList.setSelection(0)
+                    val what = when {
+                        mode.startsWith("tag:") -> RadioApi.GENRES.firstOrNull { it.second == mode.substring(4) }?.first ?: mode.substring(4)
+                        mode.startsWith("name:") -> "\"${mode.substring(5)}\""
+                        else -> "Top"
                     }
-                    radioEmpty.text = "Nessuna stazione trovata.\nProva con un altro nome o un genere."
+                    radioStatus.text = if (list.isEmpty()) "Nessuna stazione trovata"
+                        else "$what ${countryLabel()} · $orderLabel · ${list.size}"
+                    radioEmpty.text = "Nessuna stazione trovata.\nProva un altro genere o scegli Paese: Mondo."
                 }.onFailure {
                     radioStatus.text = "Catalogo non raggiungibile"
                     radioEmpty.text = "Controlla la connessione a internet e riprova."
@@ -417,6 +526,20 @@ class MainActivity : Activity(), PlayerService.Listener {
                 }
             }
         }.start()
+    }
+
+    private fun isFavorite(st: Station) = favorites.any { it.url == st.url }
+
+    private fun toggleFavorite(st: Station) {
+        if (isFavorite(st)) {
+            favorites.removeAll { it.url == st.url }
+            toast("Tolta dalle preferite")
+        } else {
+            favorites.add(0, st)
+            toast("★ ${st.name} aggiunta alle preferite")
+        }
+        FavoriteStore.save(this, favorites)
+        if (radioMode == "fav") loadStations() else stationAdapter.notifyDataSetChanged()
     }
 
     private fun addRadioLink() {
@@ -454,6 +577,11 @@ class MainActivity : Activity(), PlayerService.Listener {
             v.findViewById<TextView>(R.id.stInfo).text = listOf(
                 st.country, st.codec.lowercase(), if (st.kbps > 0) "${st.kbps} kbps" else "", st.tags
             ).filter { it.isNotBlank() }.joinToString(" · ")
+            val fav = v.findViewById<TextView>(R.id.stFav)
+            val on = isFavorite(st)
+            fav.text = if (on) "★" else "☆"
+            fav.setTextColor(getColor(if (on) R.color.lcd_text else R.color.lcd_dim))
+            fav.setOnClickListener { toggleFavorite(st) }
             return v
         }
     }

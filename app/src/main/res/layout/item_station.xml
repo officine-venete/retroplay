@@ -2,28 +2,46 @@
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
-    android:orientation="vertical"
+    android:gravity="center_vertical"
+    android:orientation="horizontal"
     android:paddingStart="8dp"
-    android:paddingTop="8dp"
-    android:paddingEnd="8dp"
-    android:paddingBottom="8dp">
+    android:paddingTop="6dp"
+    android:paddingBottom="6dp">
 
-    <TextView
-        android:id="@+id/stName"
-        android:layout_width="match_parent"
+    <LinearLayout
+        android:layout_width="0dp"
         android:layout_height="wrap_content"
-        android:ellipsize="end"
-        android:singleLine="true"
-        android:textColor="@color/lcd_text"
-        android:textSize="14sp" />
+        android:layout_weight="1"
+        android:orientation="vertical">
 
+        <TextView
+            android:id="@+id/stName"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:ellipsize="end"
+            android:singleLine="true"
+            android:textColor="@color/lcd_text"
+            android:textSize="14sp" />
+
+        <TextView
+            android:id="@+id/stInfo"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:ellipsize="end"
+            android:fontFamily="monospace"
+            android:singleLine="true"
+            android:textColor="@color/lcd_dim"
+            android:textSize="11sp" />
+    </LinearLayout>
+
+    <!-- stella preferite: non deve prendere il focus, così il resto della riga resta toccabile -->
     <TextView
-        android:id="@+id/stInfo"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:ellipsize="end"
-        android:fontFamily="monospace"
-        android:singleLine="true"
+        android:id="@+id/stFav"
+        android:layout_width="48dp"
+        android:layout_height="44dp"
+        android:focusable="false"
+        android:gravity="center"
+        android:text="☆"
         android:textColor="@color/lcd_dim"
-        android:textSize="11sp" />
+        android:textSize="22sp" />
 </LinearLayout>
