@@ -176,6 +176,18 @@
   .radiolist .st b{display:block;font-weight:normal;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   .radiolist .st small{display:block;color:var(--lcd-dim);font-size:11px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   .radionote{margin-top:8px;font-size:11px;color:#6b6e75}
+  /* Generi a tasti, in una fila che scorre */
+  .genres{display:flex;gap:6px;overflow-x:auto;margin:10px -2px 0;padding:2px 2px 9px;scrollbar-width:thin}
+  .genres button{flex:none;font-size:11px}
+  .radiofilters{display:flex;gap:8px;margin-top:4px}
+  .radiofilters .pick{flex:1;font-size:11px}
+  /* il menu nativo resta invisibile sopra al tasto: si vede il tasto, si apre la lista di sistema */
+  .pick select{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer;font:inherit}
+  .radiolist .st{display:flex;align-items:center;gap:6px}
+  .radiolist .st .txt{flex:1;min-width:0}
+  .radiolist .st .fav{all:unset;flex:none;width:36px;height:32px;text-align:center;font-size:20px;line-height:32px;color:var(--lcd-dim);cursor:pointer}
+  .radiolist .st .fav.on{color:var(--lcd-text);text-shadow:0 0 6px var(--lcd-text)}
+  .radiolist .st .fav:focus-visible{outline:1px solid var(--lcd-text)}
 
   /* ===== Interfaccia CHIARO: metallo graffiato chiarissimo ===== */
   html[data-skin=chiaro]{--brushed:url(metal.jpg) center/cover;--keytex:url(metal.jpg) center/600px;--rack:#cfd1d5}
@@ -268,13 +280,18 @@
         <input class="lcd lcdin" id="radioQuery" type="search" placeholder="Nome o genere (es. jazz)" autocomplete="off" aria-label="Cerca una radio">
         <button class="small" type="submit">CERCA</button>
       </form>
-      <div class="radiostatus" id="radioStatus">Radio italiane più ascoltate</div>
+      <div class="genres" id="radioGenres" role="toolbar" aria-label="Generi"></div>
+      <div class="radiofilters">
+        <button class="small pick" type="button" tabindex="-1"><span id="countryLbl">PAESE: MONDO ▾</span><select id="radioCountry" aria-label="Paese"></select></button>
+        <button class="small pick" type="button" tabindex="-1"><span id="orderLbl">PIÙ VOTATE ▾</span><select id="radioOrder" aria-label="Ordine"></select></button>
+      </div>
+      <div class="radiostatus" id="radioStatus">Le più votate al mondo</div>
       <div class="lcd pl radiolist" id="radioList"></div>
       <form class="radiorow" id="radioLinkForm">
         <input class="lcd lcdin" id="radioUrl" type="url" placeholder="Incolla un link (.m3u, .pls o flusso)" autocomplete="off" aria-label="Link della radio">
         <button class="small" type="submit">+ LINK</button>
       </form>
-      <div class="radionote">Catalogo gratuito radio-browser.info · tocca una stazione per ascoltarla</div>
+      <div class="radionote">Catalogo gratuito radio-browser.info · tocca una stazione per ascoltarla, ☆ per salvarla tra le preferite</div>
     </div>
   </div>
 
@@ -834,37 +851,104 @@
   // su una pagina https il browser blocca le radio http: si cercano solo quelle https
   const httpsOnly = location.protocol === 'https:';
   let radioLoaded = false, stations = [];
+  const GENRES = [['Jazz','jazz'],['Rock','rock'],['Classica','classical'],['Lounge','lounge'],['Chillout','chillout'],
+    ["Anni '80",'80s'],["Anni '70",'70s'],['Elettronica','electronic'],['Ambient','ambient'],['Blues','blues'],['Soul','soul'],
+    ['Funk','funk'],['Reggae','reggae'],['Metal','metal'],['Folk','folk'],['Country','country'],['Latina','latin'],
+    ['Hip hop','hiphop'],['Indie','indie'],['Oldies','oldies'],['Piano','piano'],['World','world music'],['Dance','dance'],['Soundtrack','soundtrack']];
+  const COUNTRIES = [['Mondo',''],['Italia','IT'],['Francia','FR'],['Germania','DE'],['Spagna','ES'],['Regno Unito','GB'],
+    ['Stati Uniti','US'],['Brasile','BR'],['Giappone','JP'],['Grecia','GR'],['Paesi Bassi','NL'],['Svizzera','CH'],['Austria','AT'],
+    ['Belgio','BE'],['Portogallo','PT'],['Irlanda','IE'],['Canada','CA'],['Australia','AU'],['Messico','MX'],['Argentina','AR']];
+  const ORDERS = [['Più votate','votes'],['Più ascoltate','clickcount'],['Qualità audio','bitrate']];
+  // modo: 'top', 'fav', 'tag:<genere>' o 'name:<testo>'
+  const rs = { mode: 'top', country: '', order: 'votes' };
+  try { Object.assign(rs, JSON.parse(localStorage.getItem('retroplay-radiofiltri') || '{}')); } catch(e){}
+  if (rs.mode.startsWith('name:')) rs.mode = 'top';
+  let favorites = [];
+  try { favorites = JSON.parse(localStorage.getItem('retroplay-preferite') || '[]'); } catch(e){}
+  const saveRs = () => { try { localStorage.setItem('retroplay-radiofiltri', JSON.stringify(rs)); } catch(e){} };
+  const saveFav = () => { try { localStorage.setItem('retroplay-preferite', JSON.stringify(favorites)); } catch(e){} };
+
   async function rbFetch(params){
     let err;
     for (const host of RB){
       try {
-        const r = await fetch(`https://${host}/json/stations/search?limit=60&hidebroken=true&order=clickcount&reverse=true${httpsOnly ? '&is_https=true' : ''}&${params}`);
+        const r = await fetch(`https://${host}/json/stations/search?limit=80&hidebroken=true&reverse=true${httpsOnly ? '&is_https=true' : ''}&${params}`);
         if (r.ok) return await r.json();
         err = new Error('HTTP ' + r.status);
       } catch(e){ err = e; }
     }
     throw err;
   }
-  async function searchRadio(q){
-    q = (q || '').trim(); radioLoaded = true;
-    const st = $('radioStatus'), box = $('radioList');
+
+  // Tasti dei generi, menu Paese e Ordine
+  (function buildRadioFilters(){
+    const keys = [['fav','★ PREFERITE'],['top','TOP'], ...GENRES.map(([l, t]) => ['tag:' + t, l.toUpperCase()])];
+    $('radioGenres').innerHTML = keys.map(([m, l]) => `<button class="small toggle" type="button" data-mode="${m}"></button>`).join('');
+    $('radioGenres').querySelectorAll('button').forEach((b, i) => { b.textContent = keys[i][1]; b.onclick = () => setRadioMode(b.dataset.mode); });
+    const fill = (sel, items, val) => { sel.innerHTML = items.map(([l, v]) => `<option value="${v}">${l}</option>`).join(''); sel.value = val; };
+    fill($('radioCountry'), COUNTRIES, rs.country); fill($('radioOrder'), ORDERS, rs.order);
+    $('radioCountry').onchange = e => { rs.country = e.target.value; saveRs(); markRadio(); searchRadio(); };
+    $('radioOrder').onchange = e => { rs.order = e.target.value; saveRs(); markRadio(); searchRadio(); };
+    markRadio();
+  })();
+  function markRadio(){
+    $('radioGenres').querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.mode === rs.mode));
+    $('countryLbl').textContent = 'PAESE: ' + ((COUNTRIES.find(c => c[1] === rs.country) || ['Mondo'])[0]).toUpperCase() + ' ▾';
+    $('orderLbl').textContent = ((ORDERS.find(o => o[1] === rs.order) || ORDERS[0])[0]).toUpperCase() + ' ▾';
+  }
+  function setRadioMode(m){ rs.mode = m; saveRs(); markRadio(); searchRadio(); }
+  const isFav = o => favorites.some(f => f.url === o.url);
+  function toggleFav(o){
+    if (isFav(o)){ favorites = favorites.filter(f => f.url !== o.url); flash('Tolta dalle preferite'); }
+    else { favorites.unshift({ name: o.name, url: o.url, country: o.country, codec: o.codec, kbps: o.kbps, tags: o.tags }); flash('★ Aggiunta alle preferite'); }
+    saveFav();
+    if (rs.mode === 'fav') searchRadio(); else renderStations();
+  }
+  function renderStations(){
+    const box = $('radioList');
+    box.innerHTML = stations.map((o, i) => `<div class="st" data-i="${i}" role="button" tabindex="0"><span class="txt"><b></b><small></small></span><button class="fav" type="button" title="Preferita"></button></div>`).join('');
+    box.querySelectorAll('.st').forEach((el, i) => {
+      const o = stations[i], f = el.querySelector('.fav'), on = isFav(o);
+      el.querySelector('b').textContent = o.name;
+      el.querySelector('small').textContent = [o.country, o.codec, o.kbps ? o.kbps + ' kbps' : '', o.tags].filter(Boolean).join(' · ');
+      f.textContent = on ? '★' : '☆'; f.classList.toggle('on', on);
+      f.setAttribute('aria-label', on ? 'Togli dalle preferite' : 'Aggiungi alle preferite');
+    });
+    box.scrollTop = 0;
+  }
+  async function searchRadio(){
+    radioLoaded = true;
+    const mode = rs.mode, st = $('radioStatus'), box = $('radioList');
+    if (mode === 'fav'){
+      stations = favorites.slice();
+      st.textContent = `Le tue preferite · ${stations.length}`;
+      if (!stations.length){ box.innerHTML = '<div class="empty">Nessuna preferita.<br>Tocca ☆ accanto a una stazione per salvarla qui.</div>'; return; }
+      renderStations(); return;
+    }
     st.textContent = 'Cerco…'; box.innerHTML = '<div class="empty">Cerco le stazioni…</div>';
+    let p = 'order=' + rs.order + (rs.country ? '&countrycode=' + rs.country : '');
     try {
-      let data = await rbFetch(q ? 'name=' + encodeURIComponent(q) : 'countrycode=IT');
-      if (!data.length && q) data = await rbFetch('tag=' + encodeURIComponent(q.toLowerCase()));
+      let data;
+      if (mode.startsWith('tag:')) data = await rbFetch(p + '&tag=' + encodeURIComponent(mode.slice(4)));
+      else if (mode.startsWith('name:')){
+        const q = mode.slice(5);
+        data = await rbFetch(p + '&name=' + encodeURIComponent(q));
+        if (!data.length) data = await rbFetch(p + '&tag=' + encodeURIComponent(q.toLowerCase()));
+      } else data = await rbFetch(p);
+      if (mode !== rs.mode) return;   // nel frattempo è stato scelto altro
       const seen = new Set();
       stations = data.map(o => ({ name: (o.name || '').trim(), url: o.url_resolved || o.url, country: o.countrycode || '',
         codec: (o.codec || '').toLowerCase(), kbps: o.bitrate || 0, tags: (o.tags || '').split(',').slice(0, 3).map(t => t.trim()).filter(Boolean).join(', ') }))
         .filter(o => o.name && o.url && !seen.has(o.url) && seen.add(o.url));
-      st.textContent = !stations.length ? 'Nessuna stazione trovata' : q ? `${stations.length} stazioni per "${q}"` : `Radio italiane più ascoltate · ${stations.length}`;
-      if (!stations.length){ box.innerHTML = '<div class="empty">Nessuna stazione trovata.<br>Prova con un altro nome o un genere.</div>'; return; }
-      box.innerHTML = stations.map((o, i) => `<div class="st" data-i="${i}" role="button" tabindex="0"><b></b><small></small></div>`).join('');
-      box.querySelectorAll('.st').forEach((el, i) => {
-        const o = stations[i];
-        el.querySelector('b').textContent = o.name;
-        el.querySelector('small').textContent = [o.country, o.codec, o.kbps ? o.kbps + ' kbps' : '', o.tags].filter(Boolean).join(' · ');
-      });
+      const what = mode.startsWith('tag:') ? (GENRES.find(g => g[1] === mode.slice(4)) || [mode.slice(4)])[0]
+        : mode.startsWith('name:') ? `"${mode.slice(5)}"` : 'Top';
+      const where = rs.country ? 'in ' + (COUNTRIES.find(c => c[1] === rs.country) || [rs.country])[0] : 'nel mondo';
+      const ord = (ORDERS.find(o => o[1] === rs.order) || ORDERS[0])[0].toLowerCase();
+      st.textContent = !stations.length ? 'Nessuna stazione trovata' : `${what} ${where} · ${ord} · ${stations.length}`;
+      if (!stations.length){ box.innerHTML = '<div class="empty">Nessuna stazione trovata.<br>Prova un altro genere o scegli Paese: Mondo.</div>'; return; }
+      renderStations();
     } catch(e){
+      if (mode !== rs.mode) return;
       radioLoaded = false;
       st.textContent = 'Catalogo non raggiungibile';
       box.innerHTML = '<div class="empty">Controlla la connessione a internet e riprova.</div>';
@@ -872,10 +956,11 @@
   }
   $('radioList').addEventListener('click', e => {
     const el = e.target.closest('.st'); if (!el) return;
+    if (e.target.closest('.fav')){ const o = stations[+el.dataset.i]; if (o) toggleFav(o); return; }
     const o = stations[+el.dataset.i]; if (o) addRadio(o.name, o.url, o.kbps);
   });
-  $('radioList').addEventListener('keydown', e => { if (e.key === 'Enter') e.target.closest('.st')?.click(); });
-  $('radioForm').onsubmit = e => { e.preventDefault(); $('radioQuery').blur(); searchRadio($('radioQuery').value); };
+  $('radioList').addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.classList.contains('st')) e.target.click(); });
+  $('radioForm').onsubmit = e => { e.preventDefault(); $('radioQuery').blur(); const q = $('radioQuery').value.trim(); setRadioMode(q ? 'name:' + q : 'top'); };
   $('radioLinkForm').onsubmit = async e => {
     e.preventDefault();
     const link = $('radioUrl').value.trim();
@@ -909,7 +994,7 @@
     $('btnRadio').classList.toggle('on', show);
     if (store) save();
     if (show){
-      if (!radioLoaded) searchRadio('');
+      if (!radioLoaded) searchRadio();
       if (store) $('radioWin').scrollIntoView({ behavior: 'smooth', block: 'start' });
     }
   }
